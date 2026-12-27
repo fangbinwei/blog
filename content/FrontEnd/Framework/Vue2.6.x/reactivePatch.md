@@ -12,7 +12,7 @@ import CodeStudy from '../../../../.vitepress/theme/CodeStudy.vue'
 
 # 改一个 class，Vue 2 做了什么？ {#patch与响应式}
 
-> vue@2.6.11
+> Vue 2.6.11
 
 <CodeStudy kind="vue">两次赋值，DOM 更新几次？</CodeStudy>
 

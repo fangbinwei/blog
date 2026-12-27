@@ -7,7 +7,7 @@ date: "2020-07-07"
 
 # webpack打包📦出来的代码
 
-> webpack@4.43.0
+> webpack 4.43.0
 
 webpack可以兼容多种模块化机制, 先来看一下webpack打包esModule输出的代码. 直接看打包之后的代码, 能对webpack有一个初步感性的认识.
 

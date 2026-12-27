@@ -1,0 +1,266 @@
+<script setup>
+import { inject, onUnmounted, ref } from 'vue'
+import { useData } from 'vitepress'
+import { Images, Check, X, Shuffle } from '@lucide/vue'
+import { scenes, intervals, sceneImage } from './scenes.mjs'
+
+const {
+  selected: current,
+  rotation,
+  preview,
+  autoSky,
+  setAutoSky,
+  choose
+} = inject('sceneSchedule')
+const { isDark } = useData()
+const picker = ref()
+const opened = ref(false)
+const pending = ref('')
+const error = ref('')
+
+function open() {
+  opened.value = true
+  error.value = ''
+  picker.value.showModal()
+}
+function cancel() {
+  opened.value = false
+  pending.value = ''
+}
+onUnmounted(cancel)
+
+function shuffle() {
+  const others = scenes.filter((item) => item.id !== current.value)
+  load(others[Math.floor(Math.random() * others.length)].id, rotation.value)
+}
+
+async function load(id, hours = 0) {
+  if (pending.value) return
+  error.value = ''
+  if (id !== current.value) {
+    pending.value = id
+    const image = new Image()
+    image.src = sceneImage(isDark.value ? 'night' : 'day', id)
+    try {
+      await image.decode()
+    } catch {
+      if (pending.value === id) {
+        pending.value = ''
+        error.value = '头图加载失败，请重试。'
+      }
+      return
+    }
+    if (pending.value !== id) return
+  }
+  choose(id, hours)
+  picker.value.close()
+}
+</script>
+<template>
+  <button type="button" class="scenes" aria-haspopup="dialog" @click="open"><Images /> 换景</button>
+  <dialog ref="picker" aria-labelledby="scene-title" @close="cancel" @click.self="picker.close()">
+    <div class="gallery">
+      <div class="heading">
+        <h2 id="scene-title">选择头图</h2>
+        <button type="button" class="shuffle" :disabled="!!pending" @click="shuffle">
+          <Shuffle /> 随机一张
+        </button>
+        <button type="button" aria-label="关闭" @click="picker.close()"><X /></button>
+      </div>
+      <div v-if="opened" class="choices" :aria-busy="!!pending">
+        <button
+          v-for="item in scenes"
+          :key="item.id"
+          type="button"
+          :data-choice="item.id"
+          :aria-pressed="current === item.id"
+          @click="load(item.id)"
+        >
+          <img
+            :src="sceneImage(isDark ? 'night' : 'day', item.id, true)"
+            alt=""
+            width="480"
+            height="240"
+          />
+          <span>{{ item.title }} <Check v-if="current === item.id" /></span>
+          <small>{{ pending === item.id ? '加载中…' : item.medium }}</small>
+        </button>
+      </div>
+      <p v-if="error" role="alert">{{ error }}</p>
+      <div class="settings">
+        <label for="rotation">
+          <span
+            >定时换景<small>{{
+              preview ? '正在预览，点选图片可固定' : '点选图片可固定场景'
+            }}</small></span
+          >
+          <select
+            id="rotation"
+            :disabled="!!pending"
+            :value="rotation"
+            @change="choose(current, Number($event.target.value))"
+          >
+            <option value="0">不轮换</option>
+            <option v-for="hours in intervals" :key="hours" :value="hours">
+              {{ hours === 168 ? '每 7 天' : '每 ' + hours + ' 小时' }}
+            </option>
+          </select>
+        </label>
+        <label for="auto-sky">
+          <span>自动切换昼夜<small>当地时间 06:00 至 18:00 为白天</small></span>
+          <input
+            type="checkbox"
+            role="switch"
+            id="auto-sky"
+            :checked="autoSky"
+            @change="setAutoSky($event.target.checked)"
+          />
+        </label>
+      </div>
+    </div>
+  </dialog>
+</template>
+<style scoped>
+dialog {
+  inset: 0;
+  margin: auto;
+  width: min(92%, 760px);
+  max-height: 90dvh;
+}
+.gallery {
+  padding: clamp(14px, 4vw, 24px);
+}
+.heading,
+.choices span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.heading {
+  margin-bottom: 16px;
+}
+.heading h2 {
+  font-size: 19px;
+  font-weight: 650;
+  margin-right: auto;
+}
+.heading button:not(.shuffle) {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+}
+.shuffle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 12px;
+  font-size: 14px;
+  min-height: 34px;
+  color: var(--vp-c-brand-1);
+}
+.settings {
+  display: grid;
+  gap: 14px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--vp-c-divider);
+}
+.settings label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 550;
+}
+.settings small {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  margin-top: 3px;
+  color: var(--vp-c-text-2);
+}
+select {
+  appearance: auto;
+  border: 1px solid var(--vp-c-divider);
+  background: var(--panel);
+  color: var(--vp-c-text-1);
+  border-radius: 8px;
+  padding: 6px 8px;
+  min-height: 36px;
+  font: inherit;
+  cursor: pointer;
+}
+input {
+  appearance: none;
+  flex: none;
+  width: 40px;
+  height: 24px;
+  border-radius: 24px;
+  background: var(--vp-c-text-2);
+  padding: 3px;
+  cursor: pointer;
+}
+input:before {
+  content: '';
+  display: block;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--paper);
+}
+input:checked {
+  background: var(--vp-c-brand-1);
+}
+input:checked:before {
+  transform: translateX(16px);
+}
+input:focus-visible,
+select:focus-visible {
+  outline: 3px solid #78a8fc;
+  outline-offset: 3px;
+}
+.choices {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(10px, 2.5vw, 16px);
+}
+.choices button {
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 12px;
+  text-align: left;
+  overflow: hidden;
+  background: var(--paper);
+  padding-bottom: 10px;
+}
+@media (max-width: 620px) {
+  .choices {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.choices button[aria-pressed='true'],
+.choices button:hover {
+  color: var(--vp-c-brand-1);
+  border-color: currentColor;
+  background: var(--panel);
+}
+.choices button[aria-pressed='true'] {
+  box-shadow: 0 0 0 1px currentColor;
+}
+.choices img {
+  width: 100%;
+  height: auto;
+}
+.choices span {
+  margin: 9px 12px 2px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.choices small {
+  margin: 0 12px;
+  color: var(--vp-c-text-2);
+  font-size: 12px;
+}
+</style>

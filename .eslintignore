@@ -1,7 +1,0 @@
-!.vuepress
-*.html
-*.md
-.cache
-dist
-node_modules
-_*

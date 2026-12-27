@@ -1,0 +1,955 @@
+<!doctype html>
+<html lang="zh-CN" data-light="day" data-view="render">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>海岸列车与云上航行 · Sleepwalker 头图预览</title>
+    <link rel="icon" href="../../content/public/mark.svg" />
+    <style>
+      @font-face {
+        font-family: Jakarta;
+        font-weight: 200 800;
+        src: url('../../node_modules/@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2')
+          format('woff2');
+      }
+      @font-face {
+        font-family: Lora;
+        font-weight: 400 700;
+        src: url('../../node_modules/@fontsource-variable/lora/files/lora-latin-wght-normal.woff2')
+          format('woff2');
+      }
+      :root {
+        --paper: #fcfcfb;
+        --ink: #192640;
+        --muted: #596678;
+        --pale: #eaeef2;
+        --active: #fff;
+        --line: #dfe5eb;
+        --gold: #c36e18;
+        --edge: clamp(16px, 4vw, 72px);
+        font:
+          14px Jakarta,
+          'PingFang SC',
+          'Microsoft YaHei',
+          sans-serif;
+        color: var(--ink);
+        background: var(--paper);
+        color-scheme: light;
+        transition:
+          background-color 0.55s,
+          color 0.55s;
+      }
+      :root[data-light='night'] {
+        color-scheme: dark;
+        --paper: #0d1522;
+        --ink: #f4f7fa;
+        --muted: #adbbcc;
+        --pale: #192639;
+        --active: #304261;
+        --line: #29374a;
+        --gold: #ffcf79;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body,
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      a,
+      button {
+        font: inherit;
+        color: inherit;
+        text-decoration: none;
+        cursor: pointer;
+        border: none;
+        background: none;
+        padding: 0;
+      }
+      button,
+      a,
+      .logo,
+      .group,
+      header,
+      .tools,
+      footer,
+      .bar,
+      .legend,
+      .bar-title {
+        display: flex;
+        align-items: center;
+      }
+      button,
+      a {
+        gap: 6px;
+        justify-content: center;
+        min-height: 36px;
+        white-space: nowrap;
+        font-weight: 550;
+      }
+      :focus-visible {
+        outline: 3px solid #6c9de5;
+        outline-offset: 3px;
+      }
+      button:hover,
+      a:hover {
+        color: var(--gold);
+      }
+      svg {
+        width: 17px;
+        height: 17px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.7;
+        stroke-linejoin: round;
+        stroke-linecap: round;
+      }
+      header,
+      main,
+      footer {
+        max-width: 1176px;
+        margin-inline: auto;
+        width: calc(100% - 2 * var(--edge));
+      }
+      header,
+      footer,
+      .bar,
+      .legend {
+        justify-content: space-between;
+      }
+      header {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        background: var(--paper);
+        transition: background-color 0.55s;
+        padding-block: 20px;
+        border-bottom: 1px solid var(--line);
+      }
+      .logo {
+        font-size: 20px;
+        letter-spacing: -0.045em;
+        font-weight: 750;
+        gap: 8px;
+      }
+      .logo img {
+        width: 26px;
+        height: 26px;
+      }
+      h1 {
+        font-weight: 500;
+        font-size: 14px;
+        letter-spacing: 0.03em;
+        color: var(--muted);
+        padding-left: 14px;
+        margin-left: 8px;
+        border-left: 1px solid var(--line);
+      }
+      .tools {
+        gap: 14px;
+        font-size: 13px;
+      }
+      .group {
+        background: var(--pale);
+        padding: 3px;
+        border-radius: 10px;
+      }
+      .group button,
+      #titles {
+        padding: 0 13px;
+        border-radius: 7px;
+        min-height: 32px;
+      }
+      #titles {
+        padding: 0 9px;
+        color: var(--muted);
+      }
+      .group [aria-pressed='true'] {
+        color: var(--ink);
+        background: var(--active);
+        box-shadow: 0 1px 4px #001a3817;
+      }
+      #titles[aria-pressed='true'] {
+        background: var(--pale);
+        color: var(--ink);
+      }
+      .legend {
+        padding: 20px 0 10px;
+      }
+      article {
+        scroll-margin-top: 84px;
+      }
+      article + article {
+        margin-top: 10px;
+      }
+      h2 {
+        font-size: 18px;
+        font-weight: 620;
+        letter-spacing: 0.025em;
+      }
+      h2 span {
+        color: var(--muted);
+        font:
+          500 13px Jakarta,
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: 0.08em;
+        margin-right: 13px;
+        vertical-align: 2px;
+      }
+      .expand,
+      footer,
+      footer a {
+        color: var(--muted);
+        font-size: 13px;
+        font-weight: 500;
+      }
+      .frame {
+        --cut: 69%;
+        --anchor: 94%;
+        aspect-ratio: 3;
+        position: relative;
+        overflow: hidden;
+        isolation: isolate;
+        background: var(--pale);
+        border-radius: 14px;
+        cursor: zoom-in;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-tap-highlight-color: transparent;
+        container-type: inline-size;
+      }
+      .layer,
+      .land,
+      .land img,
+      .guide,
+      input {
+        position: absolute;
+        inset: 0;
+      }
+      .land {
+        height: 100%;
+        aspect-ratio: 3;
+        right: auto;
+        left: var(--anchor);
+        transform: translateX(calc(-1 * var(--anchor)));
+      }
+      .land img {
+        width: 100%;
+        height: 100%;
+        transition: opacity 1.3s;
+        pointer-events: none;
+      }
+      .night {
+        opacity: 0;
+      }
+      [data-light='night'] .night {
+        opacity: 1;
+      }
+      .paint .land {
+        --x: 59%;
+        --y: 41%;
+        --size: 3.4%;
+      }
+      .air .paint .land {
+        --y: 46%;
+      }
+      .rail .render .land {
+        --x: 54%;
+        --y: 39%;
+      }
+      .air .render .land {
+        --x: 59%;
+        --y: 42%;
+      }
+      .land:after {
+        content: '';
+        position: absolute;
+        left: var(--x);
+        top: var(--y);
+        width: var(--size, 2.2%);
+        transform: translate(-50%, -50%);
+        aspect-ratio: 1;
+        border-radius: 50%;
+        background: #fffbe6;
+        box-shadow: 0 0 2cqw 0.65cqw #ffd27f99;
+        transition:
+          background-color 0.2s 0.55s,
+          box-shadow 0.2s 0.55s;
+      }
+      [data-light='night'] .land:after {
+        background: #fff9e6;
+        box-shadow: 0 0 1.6cqw 0.4cqw #becfff55;
+      }
+      .rail .render .land:before {
+        content: '';
+        position: absolute;
+        z-index: 1;
+        left: 82.486%;
+        top: 51.047%;
+        width: 6%;
+        aspect-ratio: 1;
+        transform: translate(-50%, -50%);
+        background: radial-gradient(
+          closest-side,
+          #fff9d8 8%,
+          #ffc57175 21%,
+          #fdac421a 53%,
+          transparent
+        );
+        mix-blend-mode: screen;
+        opacity: 0;
+        transition: opacity 1.3s;
+      }
+      [data-light='night'] .rail .render .land:before {
+        opacity: 1;
+      }
+      .changing .land:after {
+        animation: cross 1.3s ease-in-out;
+      }
+      @keyframes cross {
+        0%,
+        100% {
+          opacity: 1;
+          top: var(--y);
+        }
+        43%,
+        57% {
+          opacity: 0;
+          top: calc(var(--y) + 13%);
+        }
+      }
+      [data-view='paint'] .render,
+      [data-view='render'] .paint {
+        visibility: hidden;
+      }
+      [data-view='compare'] .paint {
+        clip-path: inset(0 calc(100% - var(--cut)) 0 0);
+      }
+      [data-view='compare'] .frame {
+        cursor: ew-resize;
+      }
+      .copy {
+        display: none;
+        position: absolute;
+        left: 7.3%;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #102d46;
+        font:
+          500 4.55cqw/1.16 Lora,
+          Georgia,
+          serif;
+        letter-spacing: -0.055em;
+        text-shadow: 0 1px 14px #f7fbff55;
+        pointer-events: none;
+      }
+      .copy span {
+        color: #db820f;
+      }
+      .copy small {
+        display: block;
+        margin-top: 1.5cqw;
+        font:
+          500 1.38cqw Jakarta,
+          'PingFang SC',
+          sans-serif;
+        letter-spacing: 0.035em;
+      }
+      [data-light='night'] .copy {
+        color: #fafbff;
+        text-shadow: 0 1px 12px #07182d80;
+      }
+      [data-light='night'] .copy span {
+        color: var(--gold);
+      }
+      .with-titles .copy {
+        display: block;
+      }
+      .guide,
+      input {
+        display: none;
+      }
+      [data-view='compare'] :is(.guide, input) {
+        display: block;
+      }
+      input {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        opacity: 0;
+        cursor: ew-resize;
+        touch-action: pan-y;
+        appearance: none;
+      }
+      input::-webkit-slider-thumb {
+        appearance: none;
+        width: 1px;
+        height: 100%;
+      }
+      input::-moz-range-thumb {
+        width: 1px;
+        height: 100%;
+        border: 0;
+      }
+      .frame:has(input:focus-visible) {
+        outline: 3px solid #6c9de5;
+        outline-offset: 3px;
+      }
+      .guide {
+        pointer-events: none;
+      }
+      .handle {
+        position: absolute;
+        left: var(--cut);
+        top: 0;
+        bottom: 0;
+        width: 2px;
+        transform: translateX(-50%);
+        background: white;
+        box-shadow: 0 0 6px #11244250;
+      }
+      .handle svg {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: 36px;
+        height: 36px;
+        padding: 7px;
+        background: #fffe;
+        color: #162943;
+        border-radius: 50%;
+        box-shadow: 0 2px 6px #142b4b24;
+      }
+      .guide b {
+        position: absolute;
+        bottom: 12px;
+        left: 12px;
+        border-radius: 6px;
+        background: #101e2da6;
+        color: white;
+        font:
+          500 12px Jakarta,
+          sans-serif;
+        padding: 5px 9px;
+      }
+      .guide b + b {
+        right: 12px;
+        left: auto;
+      }
+      footer {
+        gap: 12px;
+        margin-top: 28px;
+        border-top: 1px solid var(--line);
+        padding: 16px 0 26px;
+      }
+      body:has(dialog[open]) {
+        overflow: hidden;
+      }
+      dialog {
+        margin: auto;
+        padding: 0;
+        border: none;
+        width: 100%;
+        max-width: none;
+        max-height: 100dvh;
+        background: transparent;
+        color: #f4f6fa;
+        --pale: #1b2636;
+        --ink: #fff;
+        --muted: #c4cfdb;
+        --active: #3a4d68;
+        --gold: #ffd395;
+      }
+      dialog::backdrop {
+        background: #070d16f7;
+      }
+      .bar {
+        padding: 12px 3vw;
+        gap: 16px;
+      }
+      .bar-title {
+        gap: 24px;
+      }
+      .bar button {
+        min-width: 36px;
+      }
+      #close svg {
+        width: 22px;
+        height: 22px;
+      }
+      #stage {
+        overflow: auto;
+        max-height: calc(100dvh - 100px);
+        overscroll-behavior: contain;
+      }
+      #stage .frame {
+        margin: auto;
+        width: min(100%, calc(300dvh - 306px));
+        aspect-ratio: 3;
+        border-radius: 0;
+      }
+      #stage.native .frame {
+        width: var(--original);
+        cursor: zoom-out;
+      }
+      #stage.native:focus-visible {
+        outline-offset: -3px;
+      }
+      #stage.native input {
+        top: 30%;
+        height: 40%;
+      }
+      @media (max-width: 820px) {
+        header {
+          flex-wrap: wrap;
+          gap: 13px;
+          padding: 16px 0 12px;
+        }
+        .logo {
+          font-size: 18px;
+        }
+        .logo img {
+          width: 23px;
+          height: 23px;
+        }
+        .tools {
+          gap: 8px;
+        }
+        .tools button {
+          font-size: 12px;
+        }
+        .group button,
+        #titles {
+          padding: 0 9px;
+        }
+        .bar {
+          flex-wrap: wrap;
+          gap: 8px;
+        }
+        #stage {
+          max-height: calc(100dvh - 122px);
+        }
+        #stage .frame {
+          width: min(100%, calc(300dvh - 366px));
+        }
+      }
+      @media (max-width: 720px) {
+        .tools {
+          width: 100%;
+          justify-content: space-between;
+          gap: 4px;
+        }
+        h2 {
+          font-size: 16px;
+        }
+        .legend {
+          padding-top: 10px;
+          padding-bottom: 6px;
+        }
+        article {
+          scroll-margin-top: 116px;
+        }
+        article + article {
+          margin-top: 6px;
+        }
+        article .frame {
+          aspect-ratio: 1.58;
+          border-radius: 10px;
+        }
+        .frame {
+          --cut: 63%;
+        }
+        .with-titles article .frame {
+          aspect-ratio: 0.91;
+          background: var(--sky);
+          transition: background-color 1.3s;
+        }
+        .rail {
+          --sky: #a5cfe6;
+        }
+        .air {
+          --sky: #90c8d6;
+        }
+        [data-light='night'] .rail {
+          --sky: #051631;
+        }
+        [data-light='night'] .air {
+          --sky: #031727;
+        }
+        .with-titles article .layer {
+          top: 42.4%;
+          mask-image: linear-gradient(transparent, black 21%);
+        }
+        article .copy {
+          font-size: 8.3cqw;
+          left: 7%;
+          top: 24%;
+        }
+        article .copy small {
+          margin-top: 3.7cqw;
+          font-size: 3.9cqw;
+        }
+        .with-titles article .handle {
+          top: 45%;
+        }
+        .with-titles article input {
+          top: 45%;
+          height: 55%;
+        }
+        footer {
+          margin-top: 20px;
+          font-size: 12px;
+        }
+        #titles {
+          font-size: 0;
+          gap: 0;
+        }
+        .bar-title {
+          width: 100%;
+          justify-content: space-between;
+        }
+        #stage.focus .frame {
+          aspect-ratio: 1.14;
+          --anchor: 89%;
+          width: min(100%, calc(100dvh - 126px));
+        }
+        #stage.focus.rail .frame {
+          --anchor: 83%;
+        }
+        #stage.focus .copy {
+          display: none;
+        }
+      }
+      @media (max-width: 370px) {
+        .group button,
+        #titles {
+          padding: 0 7px;
+        }
+        button[data-time] svg {
+          display: none;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::after {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="logo">
+        <img src="../../content/public/mark.svg" alt="" />Sleepwalker
+        <h1>头图预览</h1>
+      </div>
+      <div class="tools">
+        <div class="group" role="group" aria-label="画面版本">
+          <button data-mode="render" aria-pressed="true">Blender</button>
+          <button data-mode="paint" aria-pressed="false">原画</button>
+          <button data-mode="compare" aria-pressed="false">对比</button>
+        </div>
+        <div class="group" role="group" aria-label="光线">
+          <button data-time="day" aria-pressed="true">
+            <svg viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"
+              /></svg
+            >白天
+          </button>
+          <button data-time="night" aria-pressed="false">
+            <svg viewBox="0 0 24 24">
+              <path d="M21 13A9.5 9.5 0 0 1 11 3a8.6 8.6 0 0 0 10 10Z" /></svg
+            >夜晚
+          </button>
+        </div>
+        <button id="titles" aria-label="预览博客标题" title="预览博客标题" aria-pressed="false">
+          <svg viewBox="0 0 24 24">
+            <path d="M2 7V4h13v3M8.5 4v16m-3 0h6M14 13v-2h8v2m-4-2v9m-2 0h4" /></svg
+          >标题
+        </button>
+      </div>
+    </header>
+    <main>
+      <article id="rail" class="rail">
+        <div class="legend">
+          <h2><span>01</span>海岸列车</h2>
+        </div>
+        <div class="frame">
+          <div class="layer render">
+            <div class="land">
+              <img class="day" src="./day-rail.webp" alt="海岸列车的 Blender 日景" />
+              <img class="night" src="./night-rail.webp" alt="海岸列车的 Blender 夜景" />
+            </div>
+          </div>
+          <div class="layer paint">
+            <div class="land">
+              <img class="day" src="../../content/public/day-rail.webp" alt="海岸列车的日景原画" />
+              <img
+                class="night"
+                src="../../content/public/night-rail.webp"
+                alt="海岸列车的夜景原画"
+              />
+            </div>
+          </div>
+        </div>
+      </article>
+      <article id="air" class="air">
+        <div class="legend">
+          <h2><span>02</span>云上航行</h2>
+        </div>
+        <div class="frame">
+          <div class="layer render">
+            <div class="land">
+              <img
+                class="day"
+                src="../../content/public/day-air.webp"
+                alt="云上航行的 Blender 日景"
+              />
+              <img
+                class="night"
+                src="../../content/public/night-air.webp"
+                alt="云上航行的 Blender 夜景"
+              />
+            </div>
+          </div>
+          <div class="layer paint">
+            <div class="land">
+              <img class="day" src="./day-air-paint.webp" alt="云上航行的日景原画" />
+              <img class="night" src="./night-air-paint.webp" alt="云上航行的夜景原画" />
+            </div>
+          </div>
+        </div>
+      </article>
+    </main>
+    <footer>
+      <p>Blender Cycles · 2700 × 900</p>
+      <a id="download" href="./" download="Sleepwalker-Blender.html"
+        ><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" /></svg>下载 HTML</a
+      >
+    </footer>
+    <template id="overlay">
+      <div class="copy" aria-hidden="true">
+        Sleepwalker’s Blog<span>.</span><small>你好，我是 Sola。</small>
+      </div>
+      <div class="guide" aria-hidden="true">
+        <b>原画</b><b>Blender</b>
+        <div class="handle">
+          <svg viewBox="0 0 24 24"><path d="m8 7-5 5 5 5m8-10 5 5-5 5" /></svg>
+        </div>
+      </div>
+      <input type="range" min="0" max="100" />
+    </template>
+    <template id="expand">
+      <button class="expand" aria-haspopup="dialog">
+        放大<svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5" /></svg>
+      </button>
+    </template>
+    <dialog aria-labelledby="subject">
+      <div class="bar">
+        <div class="bar-title">
+          <h2 id="subject"></h2>
+          <button id="zoom">原尺寸</button>
+          <button id="close" aria-label="关闭" autofocus>
+            <svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6" /></svg>
+          </button>
+        </div>
+      </div>
+      <div id="stage"></div>
+    </dialog>
+    <script>
+      const root = document.documentElement
+      const get = (s) => document.querySelector(s)
+      const dialog = get('dialog')
+      const stage = get('#stage')
+      const controls = get('.tools')
+      const titleButton = get('#titles')
+      if (location.protocol === 'file:') get('#download').remove()
+      else get('#download').href = location.pathname
+      let timer
+      controls.addEventListener('click', (e) => {
+        const button = e.target.closest('button')
+        if (!button) return
+        if (button === titleButton) {
+          titleButton.setAttribute('aria-pressed', root.classList.toggle('with-titles'))
+          if (dialog.open && root.classList.contains('with-titles')) zoom('full')
+          return
+        }
+        if (button.getAttribute('aria-pressed') === 'true') return
+        button
+          .closest('.group')
+          .querySelector('[aria-pressed=true]')
+          .setAttribute('aria-pressed', 'false')
+        button.setAttribute('aria-pressed', 'true')
+        if (button.dataset.mode) {
+          root.dataset.view = button.dataset.mode
+          if (dialog.open && stage.classList.contains('native')) zoom('native')
+        } else {
+          root.dataset.light = button.dataset.time
+          root.classList.add('changing')
+          clearTimeout(timer)
+          timer = setTimeout(() => root.classList.remove('changing'), 1350)
+        }
+      })
+      function zoom(size) {
+        const native = size === 'native'
+        stage.classList.toggle('native', native)
+        stage.classList.toggle('focus', size === 'focus')
+        const frame = stage.firstElementChild
+        frame.style.setProperty('--original', root.dataset.view === 'paint' ? '2172px' : '2700px')
+        get('#zoom').textContent = size === 'full' ? '原尺寸' : '查看全幅'
+        const center =
+          root.dataset.view === 'compare' ? frame.querySelector('input').value / 100 : 0.78
+        stage.scrollLeft = native ? frame.clientWidth * center - stage.clientWidth / 2 : 0
+        stage.scrollTop = native ? (frame.clientHeight - stage.clientHeight) / 2 : 0
+      }
+      get('#zoom').onclick = () => zoom(stage.matches('.native,.focus') ? 'full' : 'native')
+      get('#close').onclick = () => dialog.close()
+      dialog.addEventListener('close', () => {
+        get('header').append(controls)
+        stage.replaceChildren()
+      })
+      function expand(article) {
+        const frame = article.querySelector('.frame').cloneNode(true)
+        const slider = frame.querySelector('input')
+        frame.style.setProperty('--cut', slider.value + '%')
+        stage.className = article.id
+        stage.replaceChildren(frame)
+        get('#subject').textContent = article.querySelector('h2').lastChild.textContent
+        get('.bar').prepend(controls)
+        dialog.showModal()
+        zoom(
+          matchMedia('(max-width:720px) and (orientation:portrait)').matches &&
+            !root.classList.contains('with-titles')
+            ? 'focus'
+            : 'full'
+        )
+        frame.onclick = () => {
+          if (root.dataset.view !== 'compare')
+            zoom(stage.classList.contains('native') ? 'full' : 'native')
+        }
+      }
+      document.addEventListener('input', (e) => {
+        if (e.target.type === 'range')
+          e.target.parentElement.style.setProperty('--cut', e.target.value + '%')
+      })
+      for (const article of document.querySelectorAll('article')) {
+        const frame = article.querySelector('.frame')
+        frame.append(get('#overlay').content.cloneNode(true))
+        article.querySelector('.legend').append(get('#expand').content.cloneNode(true))
+        const name = article.querySelector('h2').lastChild.textContent
+        const input = frame.querySelector('input')
+        input.setAttribute('aria-label', name + '原画占比')
+        input.value = parseFloat(getComputedStyle(frame).getPropertyValue('--cut'))
+        article.querySelector('.expand').setAttribute('aria-label', '放大' + name)
+        article.querySelector('.expand').onclick = () => expand(article)
+        frame.onclick = () => {
+          if (root.dataset.view !== 'compare') expand(article)
+        }
+      }
+    </script>
+    <script type="text/plain" id="font-licenses">
+Copyright 2011 The Lora Project Authors (https://github.com/cyrealtype/Lora-Cyrillic), with Reserved Font Name "Lora".
+Copyright 2020 The Plus Jakarta Sans Project Authors (https://github.com/tokotype/PlusJakartaSans)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+    </script>
+  </body>
+</html>

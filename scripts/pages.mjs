@@ -1,0 +1,26 @@
+import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { projects } from '../.vitepress/theme/site.js'
+
+// Mirror only. Keep preview-specific headers out of normal OSS builds.
+const output = new URL('../.vitepress/pages-mirror/', import.meta.url)
+await rm(output, { recursive: true, force: true })
+await cp(new URL('../.vitepress/dist/', import.meta.url), output, { recursive: true })
+// Standalone, downloadable comparison. Keep it out of blog navigation and RSS.
+await cp(new URL('../design/scenes.html', import.meta.url), new URL('scenes/index.html', output))
+// Keep the two Blender studies isolated from the homepage and its scene preferences.
+// Inline the original assets, too, so the comparison works as one offline HTML file.
+const studies = new URL('../design/studies/index.html', import.meta.url)
+let html = await readFile(studies, 'utf8')
+const types = { webp: 'image/webp', svg: 'image/svg+xml', woff2: 'font/woff2' }
+const assets = new Set(html.match(/\.{1,2}\/[^"'()\s]+\.(?:webp|svg|woff2)/g))
+for (const path of assets) {
+  const data = await readFile(new URL(path, studies), 'base64')
+  html = html.replaceAll(path, `data:${types[path.split('.').at(-1)]};base64,${data}`)
+}
+await mkdir(new URL('scenes/blender/', output), { recursive: true })
+await writeFile(new URL('scenes/blender/index.html', output), html)
+await writeFile(new URL('_headers', output), '/*\n  X-Robots-Tag: noindex\n')
+if (!projects.length) {
+  // Retired Pages URLs can still serve cached HTML after the file is removed.
+  await writeFile(new URL('_redirects', output), '/projects / 302\n/projects/* / 302\n')
+}

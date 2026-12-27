@@ -1,0 +1,123 @@
+import { readFileSync, readdirSync } from 'node:fs'
+import { join, relative, resolve } from 'node:path'
+import assert from 'node:assert/strict'
+import { parseHTML } from 'linkedom'
+import legacy from '../tests/legacy.json' with { type: 'json' }
+import { apps, guide, projects, featuredTools, github } from '../.vitepress/theme/site.js'
+import { scenes } from '../.vitepress/theme/scenes.mjs'
+
+const root = resolve('.vitepress/dist')
+const files = new Set(
+  readdirSync(root, { recursive: true, withFileTypes: true })
+    .filter((f) => f.isFile())
+    .map((f) => '/' + relative(root, join(f.parentPath, f.name)).replaceAll('\\', '/'))
+)
+const read = (file) => readFileSync(join(root, file), 'utf8')
+const origin = 'https://blog.solaz.top'
+const pages = new Map()
+for (const file of files) {
+  if (!file.endsWith('.html')) continue
+  const { document } = parseHTML(read(file))
+  pages.set(file, document)
+}
+const resolveFile = (path) => (path.endsWith('/') ? path + 'index.html' : path)
+for (const path of ['/', '/guide/', '/404.html', ...Object.keys(legacy)])
+  assert.ok(pages.has(resolveFile(path)), path)
+const home = pages.get('/index.html')
+for (const { id } of scenes) {
+  for (const prefix of ['/', '/scenes/']) {
+    for (const phase of ['day', 'night']) {
+      const image = prefix + phase + '-' + id + '.webp'
+      assert.ok(files.has(image), image)
+    }
+  }
+}
+assert.ok(home.querySelector('button.scenes'))
+assert.ok(home.querySelector('.panorama[aria-hidden=true] canvas'))
+assert.equal(home.querySelector('.hero .intro')?.textContent, '你好，我是 Sola。')
+assert.ok(!home.querySelector('.intro :is(button, a, dialog), #about-title'))
+assert.deepEqual(
+  [...home.querySelectorAll('#apps .app-card')].map((a) => a.getAttribute('href')),
+  apps.map((app) => app.url)
+)
+const repoLinks = (doc, selector) =>
+  [...doc.querySelectorAll(selector)].map((a) => a.getAttribute('href'))
+assert.deepEqual(
+  repoLinks(home, '.tool'),
+  featuredTools.slice(0, 3).map((p) => github + '/' + p.repo)
+)
+const projectPage = pages.get('/projects/index.html')
+assert.equal(Boolean(projectPage), projects.length > 0)
+assert.equal(Boolean(home.querySelector('nav a[href="/projects/"]')), Boolean(projectPage))
+assert.equal(read('/sitemap.xml').includes('/projects/'), Boolean(projectPage))
+if (projectPage) {
+  assert.deepEqual(
+    repoLinks(projectPage, '.project-grid h2 a'),
+    projects.map((p) => github + '/' + p.repo)
+  )
+  assert.ok(projects.every((p, i) => i === 0 || p.stars <= projects[i - 1].stars))
+} else {
+  assert.ok(!home.querySelector('section[aria-label="精选开源"]'))
+  assert.ok(!home.querySelector('meta[name=description]').getAttribute('content').includes('开源'))
+}
+assert.ok(!home.querySelector('.shelf'))
+assert.ok(pages.get(guide).querySelector('.shelf'))
+for (const [file, doc] of pages) {
+  const url = origin + file.replace(/\/index\.html$/, '/')
+  if (file !== '/404.html')
+    assert.equal(doc.querySelector('link[rel=canonical]')?.getAttribute('href'), url, file)
+  assert.equal(doc.querySelector('meta[name=author]')?.getAttribute('content'), 'Sola', file)
+  if (file !== '/404.html')
+    assert.match(doc.querySelector('footer')?.textContent ?? '', /Sola/, file)
+  const old = legacy[file]
+  if (old) {
+    const ids = Array.from(doc.querySelectorAll('.vp-doc :is(h1,h2,h3,h4,h5,h6)[id]'), (h) => h.id)
+    assert.deepEqual(
+      ids.filter((id) => old.includes(id)),
+      old,
+      'legacy headings ' + file
+    )
+  }
+  for (const element of doc.querySelectorAll('a[href], img[src], script[src], link[href]')) {
+    const href = element.getAttribute('href') ?? element.getAttribute('src')
+    const target = new URL(href, url)
+    if (target.origin !== origin) continue
+    const path = resolveFile(decodeURIComponent(target.pathname))
+    assert.ok(files.has(path), file + ' → ' + href)
+    if (target.hash)
+      assert.ok(
+        pages.get(path)?.getElementById(decodeURIComponent(target.hash.slice(1))),
+        file + ' → ' + href
+      )
+  }
+}
+const archive = pages.get('/guide/index.html')
+const urls = Array.from(archive.querySelectorAll('.year a'), (a) => a.getAttribute('href'))
+const rss = read('/feed.xml')
+const sitemap = read('/sitemap.xml')
+for (const path of Object.keys(legacy)) {
+  const listed = !pages.get(path).querySelector('meta[name=robots][content=noindex]')
+  assert.equal(urls.includes(path), listed, path)
+  assert.equal(rss.includes('<link>' + origin + path + '</link>'), listed, path)
+  assert.equal(sitemap.includes('<loc>' + origin + path + '</loc>'), listed, path)
+}
+const years = new Set(
+  Array.from(archive.querySelectorAll('time'), (el) => el.getAttribute('datetime').slice(0, 4))
+)
+for (const y of ['2018', '2019', '2020', '2026']) assert.ok(years.has(y), y)
+const problems = Array.from(
+  pages.get(guide).querySelectorAll('.vp-doc tbody tr td:first-child'),
+  (td) => td.textContent.trim()
+).filter((s) => /^\d+$/.test(s))
+assert.equal(problems.length, 100)
+assert.equal(new Set(problems).size, 100)
+assert.ok(problems.includes('78'))
+console.log(
+  'Checked ' +
+    pages.size +
+    ' pages, ' +
+    urls.length +
+    ' published articles, ' +
+    Object.values(legacy).flat().length +
+    ' legacy headings, internal links, RSS, sitemap and 100 unique problems.'
+)

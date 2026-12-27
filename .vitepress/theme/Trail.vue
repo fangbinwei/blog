@@ -1,0 +1,288 @@
+<script setup>
+import { useData } from 'vitepress'
+import { ref, inject, watch, onMounted, onUnmounted, computed } from 'vue'
+import TrailTouch from './TrailTouch.vue'
+import ScenePicker from './ScenePicker.vue'
+import { scenes } from './scenes.mjs'
+import { createSunCycle } from './sunCycle.mjs'
+import { createCamera } from './camera.mjs'
+import { Pause, Play } from '@lucide/vue'
+
+const { isDark } = useData()
+const switchSky = inject('switchSky')
+const canvas = ref()
+const paused = ref(false)
+const available = ref(false)
+const touch = ref(false)
+const running = ref(false)
+const camera = createCamera()
+const { selected } = inject('sceneSchedule')
+const artwork = computed(() => scenes.find((item) => item.id === selected.value) || scenes[0])
+const skyStyle = computed(() => {
+  const orbit = artwork.value.orbit
+  return { '--sun-x': orbit[0] * 100 + '%', '--sun-y': orbit[1] * 100 + '%' }
+})
+const rendered = ref(false)
+let dispose
+
+onMounted(() => {
+  const el = canvas.value
+  const hero = el.closest('.hero')
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)')
+  if (!window.WebGL2RenderingContext || !window.IntersectionObserver || !window.ResizeObserver)
+    return
+
+  const events = new AbortController()
+  const options = { signal: events.signal }
+  let scene,
+    loading = false,
+    visible = false,
+    frame,
+    last,
+    elapsed = 0
+  const hasTouch = navigator.maxTouchPoints > 0 || matchMedia('(any-pointer: coarse)').matches
+  touch.value = hasTouch && !reduce.matches
+  const desktop = matchMedia('(min-width: 721px) and (any-hover: hover) and (any-pointer: fine)')
+  const active = () => !paused.value && visible && !document.hidden && available.value
+
+  const cycle = createSunCycle(isDark.value)
+  switchSky.value = (night) => {
+    if (!active() || !scene || reduce.matches) return false
+    cycle.setTarget(night)
+    scene.prepareSky()
+    return true
+  }
+
+  function updateSky(finish = false, dt = 0) {
+    if (!cycle.moving) return
+    if (finish) cycle.finish()
+    else cycle.advance(dt, scene.skyReady)
+    // Continue the sky above the crop and under the panorama's feathered edges.
+    if (cycle.progress > 0 && cycle.progress < 1) {
+      const mix = cycle.skyMix
+      const before = mix < 50
+      const from = before ? '--day-sky' : '--twilight-sky'
+      const to = before ? '--twilight-sky' : '--night-sky'
+      hero.style.setProperty(
+        '--sky',
+        `color-mix(in srgb, var(${from}), var(${to}) ${before ? mix * 2 : mix * 2 - 100}%)`
+      )
+    } else hero.style.removeProperty('--sky')
+    if (isDark.value !== cycle.night) isDark.value = cycle.night
+  }
+
+  function render() {
+    scene?.draw(elapsed, cycle.progress, camera.pose, running.value)
+  }
+
+  function tick(now) {
+    const dt = now - last
+    // At 30 fps the fast propeller skips almost ten degrees per frame.
+    // Reserve the higher idle rate for the close-up on fine-pointer desktops.
+    const flight = selected.value === 'air' && desktop.matches && !reduce.matches
+    if (dt >= 1000 / (camera.moving || cycle.moving || flight ? 60 : 30) - 1) {
+      last = now
+      elapsed += Math.min(dt, 80) / 1000
+      camera.advance(Math.min(dt, 80))
+      updateSky(false, dt)
+      render()
+    }
+    frame = requestAnimationFrame(tick)
+  }
+
+  function stop() {
+    cancelAnimationFrame(frame)
+    updateSky(true)
+    scene?.dispose()
+    scene = null
+    rendered.value = false
+    available.value = false
+  }
+
+  async function sync() {
+    cancelAnimationFrame(frame)
+    running.value = active()
+    if (!active()) {
+      if (cycle.moving || camera.pose.zoom || camera.moving) {
+        updateSky(true)
+        camera.center(true)
+        render()
+      }
+      return
+    }
+    if (loading) return
+    if (!scene) {
+      loading = true
+      try {
+        const { createTrail } = await import('./trail.js')
+        if (!active() || events.signal.aborted) return
+        scene = createTrail(el, artwork.value)
+        resize()
+        rendered.value = true
+      } catch {
+        stop()
+        return
+      } finally {
+        loading = false
+      }
+    }
+    last = performance.now()
+    frame = requestAnimationFrame(tick)
+  }
+
+  function resize() {
+    if (!scene) return
+    const scale = Math.min(devicePixelRatio, 2, 2600 / el.clientWidth)
+    el.width = Math.round(el.clientWidth * scale)
+    el.height = Math.round(el.clientHeight * scale)
+    render()
+  }
+
+  const view = new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting
+    sync()
+  })
+  const size = new ResizeObserver(resize)
+  view.observe(hero)
+  size.observe(el)
+  // The navigation sits above the hero as a sibling. Listen across both,
+  // without capturing events or interfering with links and text selection.
+  function reset() {
+    camera.center()
+  }
+  window.addEventListener(
+    'pointermove',
+    (e) => {
+      if (!active() || !desktop.matches || reduce.matches || e.pointerType !== 'mouse') return
+      if (
+        !e.target.closest('.hero, header.overlay') ||
+        e.target.closest('dialog, .scene-controls')
+      ) {
+        reset()
+        return
+      }
+      const rect = hero.getBoundingClientRect()
+      camera.aim((e.clientX - rect.left) / rect.width, (e.clientY - rect.top) / rect.height)
+    },
+    options
+  )
+  document.documentElement.addEventListener('pointerleave', reset, options)
+  window.addEventListener('blur', reset, options)
+  window.addEventListener('scroll', reset, options)
+  desktop.addEventListener('change', reset, options)
+  el.addEventListener('webglcontextlost', stop, options)
+  document.addEventListener('visibilitychange', sync, options)
+  reduce.addEventListener(
+    'change',
+    () => {
+      touch.value = hasTouch && !reduce.matches
+      paused.value = reduce.matches
+    },
+    options
+  )
+  paused.value = reduce.matches || !!navigator.connection?.saveData || navigator.deviceMemory <= 2
+  available.value = true
+  watch(artwork, (item) => {
+    updateSky(true)
+    camera.center(true)
+    scene?.select(item)
+    render()
+  })
+  watch(paused, sync)
+  watch(isDark, (night) => {
+    // Also support changes coming from another tab or the static fallback.
+    if (night !== cycle.night) {
+      cycle.finish(night)
+      hero.style.removeProperty('--sky')
+      render()
+    }
+  })
+  dispose = () => {
+    switchSky.value = null
+    events.abort()
+    view.disconnect()
+    size.disconnect()
+    stop()
+  }
+})
+onUnmounted(() => dispose?.())
+</script>
+<template>
+  <div class="panorama" :data-scene="selected" :style="skyStyle" aria-hidden="true">
+    <span v-if="!rendered" class="disc" />
+    <canvas ref="canvas" />
+  </div>
+  <div class="scene-controls">
+    <ScenePicker />
+    <TrailTouch v-if="touch && available && !paused" :camera="camera" :active="running" />
+    <button
+      v-if="available"
+      class="motion"
+      :aria-label="paused ? '播放头图动画' : '暂停头图动画'"
+      :title="paused ? '播放头图动画' : '暂停头图动画'"
+      @click="paused = !paused"
+    >
+      <Play v-if="paused" /><Pause v-else />
+    </button>
+  </div>
+</template>
+<style scoped>
+canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+}
+.disc {
+  position: absolute;
+  left: var(--sun-x);
+  top: var(--sun-y);
+  transform: translate(-50%, -50%);
+  width: 3.55%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #fff7bf;
+  box-shadow: 0 0 32px 8px #ffd576ac;
+}
+.dark .disc {
+  background: #fff8dc;
+  box-shadow: 0 0 30px 5px #c3deff55;
+}
+.panorama:not([data-scene='rail']) .disc {
+  width: 2.25%;
+  background: #fffbea;
+}
+.scene-controls {
+  position: absolute;
+  bottom: 16px;
+  right: clamp(14px, 2vw, 32px);
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.scene-controls :deep(.scenes),
+.motion {
+  color: #fff;
+  border: 1px solid #fff5;
+  background: #06162ac9;
+  border-radius: 24px;
+  height: 34px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding-inline: 12px;
+  gap: 5px;
+  font-size: 12px;
+}
+.motion {
+  width: 34px;
+  padding: 0;
+}
+.scene-controls :deep(.scenes:hover),
+.motion:hover:not(:disabled) {
+  background: #06162aec;
+  color: var(--gold);
+}
+</style>

@@ -1,0 +1,236 @@
+#version 300 es
+precision highp float;
+uniform float nightfall;
+uniform float time;
+uniform highp int landscape;
+uniform vec3 orbit;
+uniform sampler2D dayMap;
+uniform sampler2D nightMap;
+uniform sampler2D airLayers;
+uniform sampler2D airMotion;
+uniform sampler2D airFlags;
+uniform vec3 camera;
+in vec3 texCoord;
+in vec2 uv;
+flat in int kind;
+flat in float opacity;
+flat in float phase;
+flat in vec4 tileRect;
+out vec4 color;
+
+vec3 twilight(vec2 st, vec3 day, vec3 night) {
+  float dusk = sin(3.14159*nightfall);
+  float afterglow = exp(-pow(abs(st.y-orbit.z)*4.5,2.))*smoothstep(.27,.62,st.x);
+  vec3 base = mix(day,night,smoothstep(0.,1.,nightfall));
+  base *= mix(vec3(1.),vec3(1.16,.74,.81),dusk);
+  return base + vec3(.39,.108,.03)*afterglow*dusk*smoothstep(.08,.49,day.b);
+}
+
+vec3 panorama(vec2 st) {
+  if (nightfall <= 0.) return texture(dayMap,st).rgb;
+  if (nightfall >= 1.) return texture(nightMap,st).rgb;
+  return twilight(st, texture(dayMap,st).rgb, texture(nightMap,st).rgb);
+}
+
+vec4 detail(float frame, float light) {
+  vec2 cell = vec2(mod(frame,6.), floor(frame/6.) + 4.*light);
+  vec2 pixel = tileRect.xy + tileRect.zw*.5*(uv+1.);
+  if (kind <= -7) return texture(airFlags,(cell+pixel/vec2(160.,52.))/vec2(6.,8.));
+  if (kind == -4) {
+    cell = vec2(mod(frame,16.),floor(frame/16.)+6.*light);
+    pixel += cell*tileRect.zw;
+  } else {
+    pixel += cell*vec2(100.,176.);
+  }
+  return texture(airMotion,pixel/vec2(textureSize(airMotion,0)));
+}
+
+vec4 movingDetail(float light) {
+  // A sharp edge at every angle. Crossfading silhouettes doubles the tips.
+  if (kind == -4) return detail(mod(floor(phase+.5),96.),light);
+  float i = floor(phase);
+  return mix(detail(i,light),detail(mod(i+1.,24.),light),fract(phase));
+}
+
+void main() {
+  if (kind == -1) {
+    color = vec4(panorama(texCoord.xy/texCoord.z),1.);
+    return;
+  }
+  if (kind == -2 || kind == -3) {
+    vec2 at = .5*(uv+1.);
+    vec3 rgb;
+    float alpha;
+    if (kind == -2) {
+      // Restore the clouds behind the original hull. They sit much farther
+      // from the lens, so they travel less than the ship on a camera move.
+      vec2 edge = min(at,1.-at)*vec2(736.,656.);
+      alpha = smoothstep(1.,34.,min(edge.x,edge.y));
+      at -= camera.xy*vec2(.038,.013)*alpha;
+      at.y /= 3.;
+      rgb = twilight(texCoord.xy,texture(airLayers,at).rgb,texture(airLayers,at+vec2(0.,1./3.)).rgb);
+    } else {
+      // Coverage is a separate Cycles pass: sky is visible between the ropes.
+      alpha = texture(airLayers,vec2(at.x,(at.y+2.)/3.)).r;
+      alpha = smoothstep(.025,.76,alpha);
+      rgb = panorama(texCoord.xy);
+    }
+    color = vec4(rgb*alpha,alpha);
+    return;
+  }
+  if (kind <= -4) {
+    vec2 edge = .5*(1.-abs(uv))*tileRect.zw;
+    float alpha = smoothstep(1.,6.,min(edge.x,edge.y));
+    if (nightfall <= 0.) color = movingDetail(0.);
+    else if (nightfall >= 1.) color = movingDetail(1.);
+    else {
+      vec4 day = movingDetail(0.), night = movingDetail(1.);
+      float coverage = mix(day.a,night.a,nightfall);
+      vec3 rgb = twilight(texCoord.xy,day.rgb/max(day.a,.001),night.rgb/max(night.a,.001));
+      color = vec4(rgb*coverage,coverage);
+    }
+    color *= alpha;
+    return;
+  }
+  vec2 p = abs(uv);
+  float r = dot(p,p);
+  vec3 tint = vec3(1.,.84,.50);
+  float light;
+  if (kind == 7) {
+    bool moon = nightfall >= .5;
+    float d = sqrt(r);
+    float edge = max(.005, fwidth(d));
+    float body = 1.-smoothstep(.24-edge,.24+edge,d);
+    if (moon) {
+      // Leave the unlit limb very faintly visible in the reflected light.
+      float shadow = 1.-smoothstep(.21-edge,.21+edge,length(uv-vec2(.112,-.055)));
+      tint = vec3(1.,.94,.76);
+      body *= 1.-.97*shadow;
+    } else {
+      float setting = smoothstep(.06,.49,nightfall);
+      tint = mix(vec3(1.,.91,.51),vec3(1.,.55,.2),setting);
+      tint -= vec3(0.,.29,.69)*uv.y;
+      tint += vec3(0.,.07,.09)*exp(-36.*r);
+    }
+    if (landscape != 1) {
+      body = 1.-smoothstep(.15-edge,.15+edge,d);
+      tint = moon ? vec3(.88,.935,1.) : mix(vec3(1.,.985,.874),vec3(1.,.58,.24),smoothstep(.0,.45,nightfall));
+    }
+    float horizon = phase;
+    if (landscape == 1) {
+      // Top of the low cloud, sampled in both paintings at ten-pixel intervals.
+      const float cloud[13] = float[](436.,433.,423.,417.,421.,422.,412.,
+                                      413.,410.,391.,379.,381.,374.);
+      float sampleX = clamp(6.+uv.x*15.6,0.,11.999);
+      int i = int(sampleX);
+      float cloudY = mix(cloud[i],cloud[i+1],fract(sampleX));
+      horizon += (cloudY-724.*orbit.z)/156.;
+    } else if (landscape == 4) {
+      // Local saddle sampled every .005 of the panorama width from x=.63.
+      const float peaks[9] = float[](.470,.491,.493,.483,.490,.494,.487,.477,.475);
+      float sampleX = clamp(4.+uv.x*156./(2172.*.005),0.,7.999);
+      int i = int(sampleX);
+      float ridgeY = mix(peaks[i],peaks[i+1],fract(sampleX));
+      horizon += (ridgeY-orbit.z)*724./156.;
+    }
+    float edgeSoftness = landscape == 1 ? .046 : landscape == 2 ? .11 : .015;
+    float sky = 1.-smoothstep(horizon-edgeSoftness,horizon+edgeSoftness,uv.y);
+    float halo = exp(-4.5*r)*(moon ? .14 : .46);
+    if (landscape != 1) halo += .38*exp(-28.*r);
+    // Thin cloud transmits a diffuse glow even after it hides the disc.
+    float glow = sky;
+    if (landscape == 1 || landscape == 2)
+      glow = 1.-smoothstep(horizon-.10,horizon+.19,uv.y);
+    light = (sky*body+(1.-sky*body)*halo*glow)*(1.-smoothstep(.85,1.,d));
+  } else if (kind == 8) {
+    // The lens swings through a horizontal circle. Along its axis the beam
+    // foreshortens and pitches up towards the viewer, down towards the horizon.
+    vec2 ray = vec2(-sin(phase),-.135*cos(phase));
+    vec2 point = uv*vec2(640.,128.);
+    float along = dot(point,ray)/dot(ray,ray);
+    float spread = 3.8+.045*max(0.,along);
+    float perp = dot(point,normalize(vec2(ray.y,-ray.x)))/spread;
+    float reach = smoothstep(6.,32.,along)*(1.-smoothstep(110.,640.,along));
+    float extinction = 1./(1.+max(along,0.)*.004);
+    float bloom = pow(max(0.,cos(phase)),24.);
+    float haze = .91+.055*sin(.037*point.x+time*.34)+.035*sin(.089*point.x+time*.22);
+    float beam = (.46*exp(-1.5*perp*perp)+.15*exp(-.14*perp*perp))
+               * reach*extinction*haze*(.70+.29*cos(phase));
+    float dist = dot(point,point);
+    float lamp = .48*exp(-dist/255.)+(.13+.21*bloom)*exp(-dist/1450.);
+    tint = vec3(1.,.889,.68);
+    float visible = mix(smoothstep(15.,24.,abs(point.x)),1.,smoothstep(-.1,.1,cos(phase)));
+    light = visible*beam+lamp;
+  } else if (kind == 9) {
+    // Paint a curved stem, then feather the ear with tapered side strokes.
+    // Fade the barbs into a single brush stroke below pixel resolution.
+    float h = .5*(1.-uv.y);
+    float x = uv.x - h*h*(.60*h*h-.11+phase*.66);
+    float d = abs(x);
+    float aa = max(.025,fwidth(x)*.75);
+    float grain = smoothstep(.58,.75,h)*(1.-smoothstep(.77,1.,h));
+    float width = .04-.02*h + grain*.055;
+    float stem = (1.-smoothstep(width-aa,width+aa,d))*min(1.,width/aa);
+    float turn = h-d*(.18+.37*d);
+    float barb = 94.*turn + .22*sin(25.*turn);
+    float detail = 1.-smoothstep(1.3,4.5,fwidth(barb));
+    float marks = .5+.5*cos(barb+1.5*sign(x));
+    float fringe = grain*(1.-smoothstep(.015,.20+.095*grain,d));
+    float ink = mix(.63,marks,detail);
+    vec3 straw = mix(vec3(.53,.58,.25),vec3(1.,.94,.73),.43+.35*phase+.43*grain);
+    vec3 blue = mix(vec3(.07,.19,.29),vec3(.61,.81,1.),.23+.20*phase+.40*grain);
+    tint = mix(straw,blue,nightfall);
+    light = max(.81*stem,fringe*ink)*smoothstep(.0,.41,h)*(1.-smoothstep(.89,1.,h));
+  } else if (kind == 10) {
+    tint = mix(vec3(.97,.963,.9),vec3(.48,.67,.91),nightfall);
+    float wisps = uv.y + .17*sin(6.*uv.x+phase)+.066*sin(13.*uv.x+2.*phase);
+    light = exp(-3.*p.x*p.x-4.*wisps*wisps)*(1.-smoothstep(.36,1.,r));
+  } else if (kind == 11) {
+    tint = mix(vec3(.91,1.,1.),vec3(.38,.72,.99),nightfall);
+    float crest = uv.y+.12*sin(7.*uv.x+phase)+.058*sin(21.*uv.x-phase);
+    float foam = .56+.23*sin(14.*uv.x+phase)+.18*sin(39.*uv.x-1.1*phase);
+    float rim = exp(-18.*crest*crest);
+    light = (1.-smoothstep(.19,1.,r))*foam*(.79*rim+.26*exp(-4.*r));
+  } else if (kind == 12) {
+    tint = mix(vec3(.92,1.,.98),vec3(1.,.83,.48),nightfall);
+    float reflection = phase-.51*uv.x-.34*uv.y;
+    light = exp(-4.*reflection*reflection) * (1.-smoothstep(.67,1.,max(p.x,p.y)));
+  } else if (kind == 0) {
+    light = exp(-4.*r)*(1.-smoothstep(.7,1.,r));
+  } else if (kind == 1) {
+    tint = nightfall >= .5 ? vec3(.53,.67,.98) : vec3(1.,.99,.88);
+    float wisp = uv.y + .18*sin(8.*uv.x+phase)+.09*sin(24.*uv.x);
+    light = (1.-smoothstep(.05,1.,r)) * (.6*exp(-9.*wisp*wisp)+.35*exp(-80.*pow(abs(wisp-.46),2.)));
+  } else if (kind == 4) {
+    // Tapered wings bend at the wrist during the downstroke.
+    tint = vec3(.06,.21,.29);
+    float wing = .21 - phase*p.x*.83 - .28*sin(3.14*p.x);
+    float width = .16*(1.-p.x)+.012;
+    float aa = max(.025,fwidth(uv.y)*.52);
+    light = 1.-smoothstep(width,width+aa,abs(uv.y-wing));
+  } else if (kind == 5) {
+    float trail = (1.-uv.x)*.5;
+    light = (exp(-23.*p.y)+.25*exp(-4.*p.y))*trail*trail;
+  } else {
+    float core = exp(-48.*r);
+    float rays = exp(-22.*min(p.x,p.y)) * (1.-smoothstep(0.,.92,r));
+    if (kind == 2) {
+      // Fragmented horizontal glints, elongated on shallow wave slopes.
+      float wave = uv.y+.075*sin(6.*uv.x+phase+time)+.058*sin(16.*uv.x-.91*time);
+      float facet = .54+.28*sin(11.*uv.x+1.44*time+phase)+.17*sin(27.*uv.x+phase-time);
+      float width = max(.14,.68*fwidth(wave));
+      float stripe = exp(-wave*wave/(width*width));
+      float tip = exp(-34.*uv.x*uv.x-3.*uv.y*uv.y);
+      tint = mix(vec3(1.,.985,.84),vec3(.64,.83,1.),nightfall);
+      tint = mix(tint,vec3(1.,.64,.35),sin(nightfall*3.14159)*.72);
+      light = (1.-smoothstep(.28,1.,r))*(stripe*facet+.28*tip+.11*exp(-4.*r));
+    } else if (kind == 3) {
+      light = core + .28*exp(-4.*r);
+    } else {
+      tint = vec3(1.,.94,.78);
+      light = core + .63*rays;
+    }
+  }
+  float alpha = min(1.,light*opacity);
+  color = vec4(tint*alpha,alpha);
+}

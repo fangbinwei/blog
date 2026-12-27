@@ -1,51 +1,32 @@
 {
-  "name": "blog",
-  "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "name": "sleepwalker-blog",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.14"
+  },
   "scripts": {
-    "docs:dev": "cross-env DEBUG=myPlugin-* vuepress dev .",
-    "docs:build": "vuepress build ."
+    "dev": "vitepress dev",
+    "build": "vitepress build",
+    "preview": "vitepress preview",
+    "pages:build": "npm run check && node scripts/pages.mjs",
+    "pages:preview": "npx --yes wrangler@4.177.0 pages dev .vitepress/pages-mirror --ip 127.0.0.1 --port 8789",
+    "pages:check": "node scripts/check-pages.mjs",
+    "docs:dev": "npm run dev",
+    "docs:build": "npm run build",
+    "test": "node --test tests/*.test.mjs",
+    "check": "npm test && npm run build && node scripts/check-site.mjs"
   },
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/fangbinwei/blog.git"
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "bugs": {
-    "url": "https://github.com/fangbinwei/blog/issues"
-  },
-  "homepage": "https://github.com/fangbinwei/blog#readme",
   "devDependencies": {
-    "@vuepress/plugin-medium-zoom": "^1.1.0",
-    "cross-env": "^6.0.3",
-    "cross-spawn": "^7.0.1",
-    "cz-customizable": "^5.3.0",
-    "eslint": "^6.5.1",
-    "eslint-config-prettier": "^6.3.0",
-    "eslint-plugin-prettier": "^3.1.1",
-    "eslint-plugin-vue": "^5.2.3",
-    "ghooks": "^2.0.4",
-    "glob": "^7.1.4",
-    "less": "^3.10.3",
-    "less-loader": "^5.0.0",
-    "prettier": "^1.18.2",
-    "shelljs": "^0.8.3",
-    "vuepress-chain": "^0.0.1"
-  },
-  "dependencies": {
-    "debug": "^4.1.1",
-    "vuepress": "^1.0.3",
-    "vuepress-plugin-mathjax": "^1.2.8"
-  },
-  "config": {
-    "commitizen": {
-      "path": "./node_modules/cz-customizable"
-    },
-    "cz-customizable": {
-      "config": "./cz-config.js"
-    }
+    "@fontsource-variable/lora": "6.0.0",
+    "@fontsource-variable/plus-jakarta-sans": "6.0.0",
+    "@lucide/vue": "1.96.0",
+    "linkedom": "0.18.15",
+    "markdown-it-mathjax3": "4.3.2",
+    "medium-zoom": "1.1.2",
+    "prettier": "3.10.3",
+    "vitepress": "1.6.4",
+    "vue": "3.5.48"
   }
 }

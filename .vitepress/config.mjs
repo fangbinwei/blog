@@ -1,0 +1,63 @@
+import { defineConfig, createContentLoader } from 'vitepress'
+import { writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { listPosts } from './posts.mjs'
+import { projects } from './theme/site.js'
+import { sceneBoot } from './sceneBoot.mjs'
+
+const origin = 'https://blog.solaz.top'
+const title = "Sleepwalker's Blog"
+const xml = (s) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+const archived = new Set()
+
+export default defineConfig({
+  srcDir: 'content',
+  srcExclude: projects.length ? [] : ['projects/**'],
+  lang: 'zh-CN',
+  title,
+  description: 'Sola 的技术博客',
+  // The scene clock owns the dark class, including before hydration.
+  appearance: false,
+  head: [
+    ['script', { id: 'restore-scene' }, sceneBoot],
+    ['meta', { name: 'author', content: 'Sola' }],
+    ['link', { rel: 'icon', href: '/mark.svg', type: 'image/svg+xml' }],
+    ['link', { rel: 'alternate', type: 'application/rss+xml', title, href: '/feed.xml' }]
+  ],
+  markdown: { math: true, lineNumbers: true, headers: { level: [2, 3] } },
+  transformPageData(page) {
+    const path = page.relativePath.replace(/(^|\/)index\.md$/, '$1').replace(/\.md$/, '.html')
+    const head = (page.frontmatter.head ||= [])
+    if (page.frontmatter.archived) {
+      archived.add(path)
+      head.push(['meta', { name: 'robots', content: 'noindex' }])
+    }
+    head.push(['link', { rel: 'canonical', href: origin + '/' + path }])
+  },
+  sitemap: {
+    hostname: origin,
+    transformItems: (items) => items.filter((i) => !archived.has(i.url))
+  },
+  async buildEnd({ outDir }) {
+    const posts = await createContentLoader('**/*.md', { transform: listPosts }).load()
+    const items = posts
+      .map(
+        ({ title, description, date, url }) => `<item>
+      <title>${xml(title)}</title><description>${xml(description)}</description>
+      <link>${origin}${xml(url)}</link><guid>${origin}${xml(url)}</guid>
+      <pubDate>${new Date(date + 'T00:00:00Z').toUTCString()}</pubDate>
+    </item>`
+      )
+      .join('\n')
+    await writeFile(
+      join(outDir, 'feed.xml'),
+      `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel><title>${title}</title><link>${origin}/</link><language>zh-CN</language>
+<description>Sola 的技术博客</description>${items}</channel></rss>`
+    )
+    await writeFile(
+      join(outDir, 'robots.txt'),
+      `User-agent: *\nAllow: /\nSitemap: ${origin}/sitemap.xml\n`
+    )
+  }
+})

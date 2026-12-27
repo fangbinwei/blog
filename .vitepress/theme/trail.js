@@ -1,0 +1,170 @@
+import vertex from './trail.vert?raw'
+import fragment from './trail.frag?raw'
+import { motionSheet, sceneImage } from './scenes.mjs'
+
+// CSS owns the resting image. The camera and the moving airship reuse its cached pixels.
+export function createTrail(canvas, initial) {
+  const gl = canvas.getContext('webgl2', {
+    alpha: true,
+    antialias: false,
+    depth: false,
+    powerPreference: 'low-power'
+  })
+  if (!gl) throw new Error('WebGL 2 unavailable')
+  const program = gl.createProgram()
+  try {
+    for (const [type, source] of [
+      [gl.VERTEX_SHADER, vertex],
+      [gl.FRAGMENT_SHADER, fragment]
+    ]) {
+      const shader = gl.createShader(type)
+      gl.shaderSource(shader, source)
+      gl.compileShader(shader)
+      gl.attachShader(program, shader)
+      gl.deleteShader(shader)
+      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS))
+        throw new Error(gl.getShaderInfoLog(shader))
+    }
+    gl.linkProgram(program)
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS))
+      throw new Error(gl.getProgramInfoLog(program))
+  } catch (error) {
+    gl.deleteProgram(program)
+    throw error
+  }
+
+  const time = gl.getUniformLocation(program, 'time')
+  const phase = gl.getUniformLocation(program, 'nightfall')
+  const camera = gl.getUniformLocation(program, 'camera')
+  const pass = gl.getUniformLocation(program, 'renderPass')
+  const airborne = gl.getUniformLocation(program, 'airborne')
+  const orbit = gl.getUniformLocation(program, 'orbit')
+  const landscape = gl.getUniformLocation(program, 'landscape')
+  gl.useProgram(program)
+
+  // Composite the moving parts and interpolate fabric edges in premultiplied colour.
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true)
+
+  // Keep all samplers complete, but load the rig only for an active flight.
+  function sampler(name, unit) {
+    gl.uniform1i(gl.getUniformLocation(program, name), unit)
+    const texture = gl.createTexture()
+    gl.activeTexture(gl.TEXTURE0 + unit)
+    gl.bindTexture(gl.TEXTURE_2D, texture)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
+    function clear() {
+      gl.activeTexture(gl.TEXTURE0 + unit)
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, null)
+    }
+    clear()
+    let image,
+      ready = false
+    return {
+      get ready() {
+        return ready
+      },
+      load(url, size) {
+        if (image) return
+        image = new Image()
+        image.onload = () => {
+          // Keep the static ship if a stale cache returns the old atlas.
+          if (size && (image.naturalWidth !== size.width || image.naturalHeight !== size.height))
+            return
+          gl.activeTexture(gl.TEXTURE0 + unit)
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image)
+          // Prefilter the sky and hull mask together. Otherwise the thin lines
+          // of the rigging break up as the gondola moves by a fraction of a pixel.
+          // Motion frames share their edges with other tiles, so never mip them.
+          if (name === 'dayMap' || name === 'nightMap' || name === 'airLayers') {
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, 2)
+            gl.generateMipmap(gl.TEXTURE_2D)
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
+          }
+          ready = true
+        }
+        image.src = url
+      },
+      reset(release = false) {
+        if (release && ready) clear()
+        if (image) image.onload = null
+        image = null
+        ready = false
+      },
+      dispose() {
+        this.reset()
+        gl.deleteTexture(texture)
+      }
+    }
+  }
+  const periods = ['day', 'night']
+  const layers = periods.map((name, unit) => sampler(name + 'Map', unit))
+  const rig = sampler('airLayers', 2)
+  const rotors = sampler('airMotion', 3)
+  const flags = sampler('airFlags', 4)
+  gl.enable(gl.BLEND)
+  gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
+  let id
+  function select(item) {
+    if (id === 'air') {
+      for (const layer of [rig, rotors, flags]) layer.reset(true)
+    }
+    id = item.id
+    gl.uniform1i(landscape, { rail: 1, air: 2, headland: 3, summit: 4 }[id])
+    gl.uniform3fv(orbit, item.orbit)
+    layers.forEach((layer) => layer.reset())
+  }
+  select(initial)
+  return {
+    select,
+    get skyReady() {
+      return layers.every((layer) => layer.ready)
+    },
+    prepareSky() {
+      layers.forEach((layer, i) => layer.load(sceneImage(periods[i], id)))
+    },
+    draw(t, progress, pose, playing) {
+      gl.viewport(0, 0, canvas.width, canvas.height)
+      gl.clear(gl.COLOR_BUFFER_BIT)
+      gl.uniform1f(time, t)
+      gl.uniform1f(phase, progress)
+      const crossing = progress > 0 && progress < 1
+      const index = Number(progress >= 0.5)
+      const current = layers[index]
+      if (pose.zoom > 0 || (playing && id === 'air')) current.load(sceneImage(periods[index], id))
+      if (playing && id === 'air') {
+        rotors.load(motionSheet.url, motionSheet)
+        rig.load('/air-layers.webp')
+        flags.load('/air-flags.webp')
+      }
+      if (crossing || (pose.zoom > 0 && current.ready)) {
+        gl.uniform3f(camera, pose.x, pose.y, pose.zoom)
+        gl.uniform1i(pass, 1)
+        gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 434, 72)
+      } else {
+        gl.uniform3f(camera, 0, 0, 0)
+      }
+      if (id === 'air') {
+        // Swap the baked airship for its separate layers in one frame.
+        const lifted = rotors.ready && rig.ready && current.ready
+        gl.uniform1i(airborne, lifted)
+        if (lifted) {
+          gl.uniform1i(pass, 2)
+          gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, flags.ready ? 7 : 5)
+        }
+      }
+      gl.uniform1i(pass, 0)
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, progress >= 0.5 ? 194 : 89)
+    },
+    dispose() {
+      layers.forEach((layer) => layer.dispose())
+      rig.dispose()
+      rotors.dispose()
+      flags.dispose()
+      gl.useProgram(null)
+      gl.deleteProgram(program)
+      if (!gl.isContextLost()) gl.getExtension('WEBGL_lose_context')?.loseContext()
+    }
+  }
+}

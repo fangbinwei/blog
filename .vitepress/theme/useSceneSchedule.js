@@ -1,0 +1,169 @@
+import { computed, onMounted, onUnmounted, provide, ref, shallowRef, watch } from 'vue'
+import {
+  sceneIds,
+  intervals,
+  sceneKey,
+  skyKey,
+  resolveScene,
+  nightAt,
+  sceneImage
+} from './scenes.mjs'
+
+export function useSceneSchedule(isDark) {
+  const scene = shallowRef({ id: sceneIds[0], hours: 0 })
+  const autoSky = ref(true)
+  const switchSky = shallowRef()
+  const memory = new Map()
+  let target, timer, events, pending
+  function read(key) {
+    if (memory.has(key)) return memory.get(key)
+    try {
+      return localStorage.getItem(key)
+    } catch {
+      return null
+    }
+  }
+  function save(key, value) {
+    try {
+      localStorage.setItem(key, value)
+      memory.delete(key)
+    } catch {
+      memory.set(key, value)
+    }
+  }
+
+  function setSky(night, manual = false) {
+    if (night === target) return
+    target = night
+    if (switchSky.value?.(night)) return
+    const change = () => {
+      isDark.value = night
+    }
+    if (
+      manual &&
+      document.startViewTransition &&
+      !matchMedia('(prefers-reduced-motion: reduce)').matches
+    )
+      document.startViewTransition(change)
+    else change()
+  }
+
+  function toggleTheme() {
+    autoSky.value = false
+    save(skyKey, target ? 'light' : 'dark')
+    setSky(!target, true)
+  }
+
+  function setAutoSky(enabled) {
+    save(skyKey, enabled ? 'clock' : target ? 'dark' : 'light')
+    refresh()
+  }
+
+  function apply(next) {
+    document.documentElement.dataset.scene = next.id
+    scene.value = next
+  }
+
+  function choose(id, hours) {
+    // A personal choice ends an explicit URL preview, without losing other parameters.
+    const url = new URL(location.href)
+    if (url.searchParams.has('scene')) {
+      url.searchParams.delete('scene')
+      history.replaceState(history.state, '', url)
+    }
+    const next = hours ? { id, hours, until: Date.now() + hours * 3600000 } : { id, hours: 0 }
+    save(sceneKey, hours ? JSON.stringify(next) : id)
+    pending = null
+    apply(next)
+    schedule()
+  }
+
+  function schedule(until = scene.value.until) {
+    clearTimeout(timer)
+    if (document.hidden) return
+    const now = new Date()
+    const boundary = new Date(now)
+    const hour = now.getHours()
+    boundary.setHours(hour < 6 ? 6 : hour < 18 ? 18 : 30, 0, 0, 0)
+    const next = Math.min(autoSky.value ? boundary.getTime() : Infinity, until || Infinity)
+    // Recheck the local clock after travel or a system time change.
+    if (Number.isFinite(next))
+      timer = setTimeout(refresh, Math.min(60000, Math.max(1000, next - now)))
+  }
+
+  function refresh() {
+    if (document.hidden) return
+    const mode = read(skyKey)
+    autoSky.value = mode !== 'dark' && mode !== 'light'
+    const night = nightAt(mode, new Date().getHours())
+    setSky(night)
+    const stored = read(sceneKey)
+    const preview = new URLSearchParams(location.search).get('scene')
+    const next = resolveScene(sceneIds, intervals, stored, preview, Date.now())
+    if (next.hours && stored !== JSON.stringify(next)) save(sceneKey, JSON.stringify(next))
+
+    // Decode the replacement before swapping the background of an open homepage.
+    // Ignore a late load if a newer preference has since arrived.
+    if (next.id !== scene.value.id && document.querySelector('.panorama')) {
+      const image = new Image()
+      pending = image
+      image.src = sceneImage(night ? 'night' : 'day', next.id)
+      image
+        .decode()
+        .then(() => {
+          if (pending !== image) return
+          pending = null
+          apply(next)
+          schedule()
+        })
+        .catch(() => {
+          if (pending !== image) return
+          pending = null
+          clearTimeout(timer)
+          timer = setTimeout(refresh, 60000)
+        })
+    } else {
+      pending = null
+      apply(next)
+    }
+    schedule(next.until || Infinity)
+  }
+
+  if (typeof document !== 'undefined') {
+    const root = document.documentElement
+    if (root.dataset.sessionScene) memory.set(sceneKey, root.dataset.sessionScene)
+    target = isDark.value = root.classList.contains('dark')
+    watch(isDark, (value) => root.classList.toggle('dark', value), { flush: 'sync' })
+  }
+  onMounted(() => {
+    scene.value = { id: document.documentElement.dataset.scene || sceneIds[0], hours: 0 }
+    events = new AbortController()
+    const options = { signal: events.signal }
+    window.addEventListener('pageshow', refresh, options)
+    window.addEventListener('focus', refresh, options)
+    window.addEventListener(
+      'storage',
+      (event) => {
+        if (!event.key || event.key === sceneKey || event.key === skyKey) refresh()
+      },
+      options
+    )
+    document.addEventListener('visibilitychange', refresh, options)
+    refresh()
+  })
+  onUnmounted(() => {
+    events?.abort()
+    clearTimeout(timer)
+    pending = null
+  })
+  provide('switchSky', switchSky)
+  provide('sceneSchedule', {
+    selected: computed(() => scene.value.id),
+    rotation: computed(() => scene.value.hours),
+    preview: computed(() => scene.value.preview),
+    autoSky,
+    setAutoSky,
+    choose
+  })
+  return toggleTheme
+}

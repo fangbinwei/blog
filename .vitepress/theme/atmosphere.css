@@ -1,0 +1,245 @@
+/* Allow the gradient below the animated sky to fade as the sun crosses the horizon. */
+@property --shore {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #deebee;
+}
+
+/* The paper stays neutral through long articles. Colour gathers at the two edges. */
+:root {
+  --dawn: #deebee;
+  --dusk: #14263c;
+  --day-ink: #426980;
+  --night-ink: #83a7c8;
+  --day-accent: #275675;
+  --night-accent: #a9ccec;
+  --sun-x: 65%;
+  --sun-y: 32%;
+}
+:root[data-scene='rail'] {
+  --dawn: #d7edf0;
+  --dusk: #0c2342;
+  --day-ink: #306675;
+  --night-ink: #75abc0;
+  --day-accent: #176076;
+  --night-accent: #90d3e8;
+  --sun-x: 59%;
+  --sun-y: 41%;
+}
+:root[data-scene='air'] {
+  --dawn: #fae8d3;
+  --dusk: #14263e;
+  --day-ink: #79614c;
+  --night-ink: #9aafcb;
+  --day-accent: #88451b;
+  --night-accent: #ffcb87;
+  --sun-x: 59%;
+  --sun-y: 42%;
+}
+:root[data-scene='headland'] {
+  --dawn: #f1e5d8;
+  --dusk: #172438;
+  --day-ink: #51687c;
+  --night-ink: #819bb5;
+  --day-accent: #82502e;
+  --night-accent: #ffce92;
+  --sun-x: 63%;
+  --sun-y: 42.5%;
+}
+:root {
+  --shore: var(--dawn);
+  --horizon-ink: var(--day-ink);
+  --vp-c-brand-1: var(--day-accent);
+  --paper: color-mix(in srgb, var(--shore) 13%, white);
+  --panel: color-mix(in srgb, var(--shore) 42%, white);
+  --vp-c-divider: color-mix(in srgb, var(--horizon-ink) 19%, var(--paper));
+  --vp-c-bg: var(--paper);
+  --vp-code-block-bg: color-mix(in srgb, var(--shore) 30%, #f5f6f7);
+  --vp-code-color: var(--vp-c-brand-1);
+  --vp-c-text-2: color-mix(in srgb, var(--horizon-ink) 30%, #555e6b);
+}
+:root.dark {
+  --shore: var(--dusk);
+  --horizon-ink: var(--night-ink);
+  --vp-c-brand-1: var(--night-accent);
+  --paper: color-mix(in srgb, var(--shore) 28%, #090f1a);
+  --panel: color-mix(in srgb, var(--shore) 70%, #111c29);
+  --vp-code-block-bg: #0a101c;
+  --vp-c-text-2: #b0bed1;
+}
+#app {
+  background:
+    linear-gradient(to bottom, color-mix(in srgb, var(--sky) 48%, var(--paper)), transparent) top /
+      100% 360px no-repeat,
+    linear-gradient(to top, color-mix(in srgb, var(--shore) 56%, var(--paper)), transparent)
+      bottom / 100% 340px no-repeat;
+}
+#main:has(.hero) {
+  background: linear-gradient(to bottom, var(--shore), transparent) 0 var(--hero-height) / 100%
+    330px no-repeat;
+}
+.hero::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: auto 0 0;
+  height: clamp(32px, 4vw, 68px);
+  background: linear-gradient(transparent, var(--shore));
+  pointer-events: none;
+}
+:root:not(.dark) header:not(.overlay) {
+  --nav-accent: var(--vp-c-brand-1);
+}
+header:not(.overlay) .top {
+  border-bottom: 1px solid var(--vp-c-divider);
+}
+@media (max-width: 720px) {
+  .hero::after {
+    height: 26px;
+  }
+}
+/* A small crop of the current panorama. Its dimensions are independent of the title. */
+.archive-heading,
+.lost {
+  position: relative;
+  isolation: isolate;
+}
+.vista {
+  position: relative;
+  pointer-events: none;
+  overflow: hidden;
+  aspect-ratio: 1.85;
+  --focus: 94%;
+  mask-image:
+    linear-gradient(90deg, transparent, black 27%, black 83%, transparent),
+    linear-gradient(transparent, black 22%, black 72%, transparent);
+  mask-composite: intersect;
+}
+.vista::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--landscape) var(--focus) center/auto 100% no-repeat;
+}
+.vista::after {
+  content: '';
+  position: absolute;
+  left: calc(var(--sun-x) * (3 / 1.85) - var(--focus) * (3 / 1.85 - 1));
+  top: var(--sun-y);
+  transform: translate(-50%, -50%);
+  width: 3.6%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #fffbe8;
+  box-shadow: 0 0 18px 5px #ffdeaa8c;
+}
+.dark .vista::after {
+  box-shadow: 0 0 18px 5px #e6e7ff59;
+}
+.archive-heading .vista,
+.lost .vista {
+  position: absolute;
+  width: min(55%, 440px);
+  right: -3%;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: -1;
+}
+.archive-heading {
+  margin: 8px 0 52px;
+}
+.archive-heading h1 {
+  margin-bottom: 0;
+}
+.lost .lucide {
+  color: var(--horizon-ink);
+}
+.reader .vista {
+  margin: -22px 0 14px;
+  width: 100%;
+}
+.reader .vp-doc h1 {
+  letter-spacing: -0.03em;
+}
+.reader .vp-doc h1,
+.story h3,
+.year strong {
+  text-wrap: balance;
+}
+.reader .vp-doc blockquote {
+  border-left-color: color-mix(in srgb, var(--horizon-ink) 40%, transparent);
+}
+.reader .vp-doc h2,
+.year h2 {
+  text-wrap: pretty;
+}
+.year h2 {
+  color: var(--horizon-ink);
+}
+.reader .vp-doc .custom-block,
+.story .cover {
+  border-radius: 10px;
+}
+.inner .filters button:not([aria-pressed='true']) {
+  background: color-mix(in srgb, var(--panel) 72%, transparent);
+  box-shadow: inset 0 0 0 1px var(--vp-c-divider);
+}
+@media (max-width: 900px) {
+  .reader .vista {
+    position: absolute;
+    right: 0;
+    width: min(46%, 150px);
+    margin: 0;
+    top: -9px;
+    z-index: -1;
+  }
+  .reader aside {
+    isolation: isolate;
+    min-height: 69px;
+  }
+  .reader details[open] a:first-of-type {
+    margin-top: 20px;
+  }
+  .reader .meta {
+    margin-bottom: 16px;
+  }
+}
+@media (max-width: 720px) {
+  .archive-heading {
+    margin-block: 0 30px;
+  }
+  .archive-heading .vista,
+  .lost .vista {
+    width: 56%;
+    right: -4%;
+    top: 48%;
+  }
+  .lost .vista {
+    position: relative;
+    top: 0;
+    right: 0;
+    transform: none;
+    width: min(90%, 400px);
+    margin-inline: auto;
+  }
+  .lost {
+    text-align: center;
+  }
+  .lost .lucide {
+    display: none;
+  }
+  .year h2 {
+    padding-top: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .credits a,
+  .story .cover {
+    transition:
+      color 0.25s,
+      transform 0.35s;
+  }
+  .story:is(:hover, :focus-visible) .cover {
+    transform: translateY(-2px);
+  }
+}

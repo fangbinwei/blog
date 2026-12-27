@@ -1,0 +1,86 @@
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import { parseHTML } from 'linkedom'
+import { projects } from '../.vitepress/theme/site.js'
+import { scenes, sceneImage, motionSheet } from '../.vitepress/theme/scenes.mjs'
+import legacy from '../tests/legacy.json' with { type: 'json' }
+
+// Exercise the actual Pages router, including its extensionless redirects.
+async function request(path, status = 200) {
+  const response = await fetch('http://127.0.0.1:8789' + path, { redirect: 'manual' })
+  assert.equal(response.status, status, path)
+  assert.match(response.headers.get('x-robots-tag') || '', /noindex/, path)
+  return response
+}
+
+for (const path of [
+  '/',
+  '/guide/',
+  '/feed.xml',
+  '/sitemap.xml',
+  '/scenes/',
+  ...scenes.flatMap(({ id }) =>
+    ['day', 'night'].flatMap((phase) => [sceneImage(phase, id), sceneImage(phase, id, true)])
+  )
+]) {
+  await (await request(path)).arrayBuffer()
+}
+// The shader addresses these sheets in pixels. Check the served WebP dimensions
+// and the propeller's alpha channel, which keeps the cloud bank visible.
+for (const [name, width, height] of [
+  ['motion', motionSheet.width, motionSheet.height],
+  ['flags', 160 * 6, 52 * 8],
+  ['layers', 736, 656 * 3]
+]) {
+  const path = name === 'motion' ? motionSheet.url : `/air-${name}.webp`
+  const bytes = Buffer.from(await (await request(path)).arrayBuffer())
+  assert.equal(bytes.toString('ascii', 8, 12), 'WEBP', path)
+  if (name === 'motion') {
+    assert.equal(bytes.toString('ascii', 12, 16), 'VP8X', path)
+    assert.ok(bytes[20] & 0x10, 'The propeller needs transparency')
+    assert.equal(bytes.readUIntLE(24, 3) + 1, width, path)
+    assert.equal(bytes.readUIntLE(27, 3) + 1, height, path)
+  } else {
+    assert.equal(bytes.toString('ascii', 12, 16), 'VP8 ', path)
+    assert.equal(bytes.readUInt16LE(26), width, path)
+    assert.equal(bytes.readUInt16LE(28), height, path)
+  }
+}
+// The portable HTML must include both lighting passes and both original paintings.
+const study = await (await request('/scenes/blender/')).text()
+const { document: gallery } = parseHTML(study)
+for (const scene of ['rail', 'air']) {
+  const activeLayer = scene === 'rail' ? 'paint' : 'render'
+  for (const layer of ['render', 'paint']) {
+    for (const time of ['day', 'night']) {
+      const path =
+        layer === activeLayer
+          ? `content/public/${time}-${scene}.webp`
+          : `design/studies/${time}-${scene}${layer === 'paint' ? '-paint' : ''}.webp`
+      const image = gallery.querySelector(`#${scene} .${layer} img.${time}`)
+      const bytes = await readFile(new URL('../' + path, import.meta.url), 'base64')
+      assert.ok(image?.getAttribute('src') === 'data:image/webp;base64,' + bytes, path)
+    }
+  }
+}
+if (projects.length) {
+  await (await request('/projects/')).text()
+} else {
+  for (const path of ['/projects', '/projects/', '/projects/index.html']) {
+    const redirect = await request(path, 302)
+    assert.equal(redirect.headers.get('location'), '/', path)
+  }
+}
+await (await request('/__missing-blog-article__', 404)).text()
+for (const [oldPath, anchors] of Object.entries(legacy)) {
+  const clean = oldPath.replace(/\.html$/, '')
+  const redirect = await request(oldPath, 308)
+  assert.equal(redirect.headers.get('location'), clean, oldPath)
+  const { document } = parseHTML(await (await request(clean)).text())
+  assert.equal(
+    document.querySelector('link[rel=canonical]')?.getAttribute('href'),
+    'https://blog.solaz.top' + oldPath
+  )
+  for (const id of anchors) assert.ok(document.getElementById(id), oldPath + '#' + id)
+}
+console.log('Pages mirror checked: noindex, static files, 404, legacy redirects and anchors.')

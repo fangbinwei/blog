@@ -30,9 +30,8 @@ onMounted(() => (mounted.value = true))
   <a href="#main" class="skip">跳到内容</a>
   <header :class="{ overlay: fm.layout === 'home' }" @keydown.esc="open = false">
     <div class="wrap top">
-      <a class="logo" href="/">
-        <svg viewBox="0 0 40 40" aria-hidden="true"><use :href="mark + '#swallow'" /></svg>
-        Sleepwalker
+      <a class="logo" href="/" aria-label="Sola，返回首页" @click="open = false">
+        <svg viewBox="0 0 40 40" aria-hidden="true"><use :href="mark + '#sola'" /></svg>
       </a>
       <nav id="links" :class="{ open }" aria-label="主导航">
         <a

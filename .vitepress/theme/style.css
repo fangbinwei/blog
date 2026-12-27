@@ -110,22 +110,21 @@ footer a,
 }
 .top {
   height: 84px;
-  gap: clamp(34px, 5vw, 78px);
+  gap: 32px;
 }
 .logo {
-  gap: 11px;
-  font-size: 22px;
-  letter-spacing: -0.8px;
-  font-weight: 750;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-left: -5px;
+  color: #133e68;
+}
+.dark .logo {
+  color: #afd1ff;
 }
 .logo svg {
   width: 34px;
   height: 34px;
-  color: #102f47;
-}
-.dark .logo svg {
-  color: var(--gold);
-  --orb: #bcdcff;
 }
 .top nav {
   gap: 36px;
@@ -609,12 +608,11 @@ dialog::backdrop {
     display: none;
   }
   .logo {
-    font-size: 19px;
-    gap: 7px;
+    margin-left: -8px;
   }
   .logo svg {
-    width: 30px;
-    height: 30px;
+    width: 28px;
+    height: 28px;
   }
   :root:not(.dark) header nav {
     background: #f4fbff;
@@ -707,9 +705,6 @@ dialog::backdrop {
 @media (max-width: 365px) {
   .tools {
     gap: 3px;
-  }
-  .logo {
-    font-size: 17px;
   }
   .actions a {
     padding-inline: 11px;

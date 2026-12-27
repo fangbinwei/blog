@@ -50,7 +50,9 @@ for (const [name, width, height] of [
 const marks = parseHTML(await (await request('/marks/')).text()).document
 for (const id of ['fold', 'turn', 'swallow', 'flight', 'cap', 'crescent'])
   assert.ok(marks.querySelector('defs #' + id + ' path'), id)
-assert.ok(marks.querySelector('.sign svg path'))
+const signature = marks.querySelector('.sign svg path')?.getAttribute('d')
+assert.ok(signature)
+assert.equal(marks.querySelector('header .brand').textContent.trim(), '')
 const skies = JSON.parse(marks.querySelector('#landscapes').textContent)
 assert.deepEqual(
   skies.map((scene) => scene.id),
@@ -62,6 +64,12 @@ for (const scene of skies)
 // The portable HTML must include both lighting passes and both original paintings.
 const study = await (await request('/scenes/blender/')).text()
 const { document: gallery } = parseHTML(study)
+assert.ok(gallery.querySelector('header .logo svg #sola'))
+assert.equal(gallery.querySelector('header .logo').textContent.trim(), '头图预览')
+assert.equal(
+  gallery.querySelector('#overlay').content.querySelector('.copy svg path')?.getAttribute('d'),
+  signature
+)
 for (const scene of ['rail', 'air']) {
   const activeLayer = scene === 'rail' ? 'paint' : 'render'
   for (const layer of ['render', 'paint']) {

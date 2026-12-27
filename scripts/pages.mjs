@@ -1,4 +1,5 @@
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { parseHTML } from 'linkedom'
 import { projects } from '../.vitepress/theme/site.js'
 import { buildMarks } from './marks.mjs'
 
@@ -6,13 +7,18 @@ import { buildMarks } from './marks.mjs'
 const output = new URL('../.vitepress/pages-mirror/', import.meta.url)
 await rm(output, { recursive: true, force: true })
 await cp(new URL('../.vitepress/dist/', import.meta.url), output, { recursive: true })
-// Standalone, downloadable comparison. Keep it out of blog navigation and RSS.
+// Both downloadable studies use the same lettering as the checked homepage.
+const { document: home } = parseHTML(await readFile(new URL('index.html', output), 'utf8'))
+const { document: icon } = parseHTML(await readFile(new URL('mark.svg', output), 'utf8'))
+const signature = home.querySelector('.intro svg').outerHTML
 await cp(new URL('../design/scenes.html', import.meta.url), new URL('scenes/index.html', output))
-await buildMarks(output)
+await buildMarks(output, signature, icon.querySelector('#swallow').outerHTML)
 // Keep the two Blender studies isolated from the homepage and its scene preferences.
 // Inline the original assets, too, so the comparison works as one offline HTML file.
 const studies = new URL('../design/studies/index.html', import.meta.url)
-let html = await readFile(studies, 'utf8')
+let html = (await readFile(studies, 'utf8'))
+  .replace('<!--initial-->', icon.querySelector('#sola').outerHTML)
+  .replace('<!--signature-->', signature)
 const types = { webp: 'image/webp', svg: 'image/svg+xml', woff2: 'font/woff2' }
 const assets = new Set(html.match(/\.{1,2}\/[^"'()\s]+\.(?:webp|svg|woff2)/g))
 for (const path of assets) {

@@ -1,15 +1,10 @@
 import { readFile, writeFile, mkdir } from 'node:fs/promises'
-import { parseHTML } from 'linkedom'
 import { scenes } from '../.vitepress/theme/scenes.mjs'
 
 // Reuse the exact signature and insignia from the checked build. No user preferences or network
 // are needed to preview the four scenes after downloading the comparison.
-export async function buildMarks(output) {
+export async function buildMarks(output, signature, swallow) {
   const read = (path, encoding = 'utf8') => readFile(new URL(path, output), encoding)
-  const { document: home } = parseHTML(await read('index.html'))
-  const { document: icon } = parseHTML(await read('mark.svg'))
-  const signature = home.querySelector('.intro svg').outerHTML
-  const swallow = icon.querySelector('#swallow').outerHTML
   const skies = await Promise.all(
     scenes.map(async ({ id, title, orbit }) => ({
       id,

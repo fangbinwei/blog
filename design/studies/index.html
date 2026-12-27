@@ -13,12 +13,6 @@
         src: url('../../node_modules/@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2')
           format('woff2');
       }
-      @font-face {
-        font-family: Lora;
-        font-weight: 400 700;
-        src: url('../../node_modules/@fontsource-variable/lora/files/lora-latin-wght-normal.woff2')
-          format('woff2');
-      }
       :root {
         --paper: #fcfcfb;
         --ink: #192640;
@@ -129,15 +123,14 @@
         padding-block: 20px;
         border-bottom: 1px solid var(--line);
       }
-      .logo {
-        font-size: 20px;
-        letter-spacing: -0.045em;
-        font-weight: 750;
-        gap: 8px;
-      }
-      .logo img {
+      .logo svg {
         width: 26px;
         height: 26px;
+        stroke: none;
+        color: #133e68;
+      }
+      [data-light='night'] .logo svg {
+        color: #afd1ff;
       }
       h1 {
         font-weight: 500;
@@ -145,7 +138,7 @@
         letter-spacing: 0.03em;
         color: var(--muted);
         padding-left: 14px;
-        margin-left: 8px;
+        margin-left: 16px;
         border-left: 1px solid var(--line);
       }
       .tools {
@@ -338,33 +331,19 @@
         left: 7.3%;
         top: 50%;
         transform: translateY(-50%);
-        color: #102d46;
-        font:
-          500 4.55cqw/1.16 Lora,
-          Georgia,
-          serif;
-        letter-spacing: -0.055em;
-        text-shadow: 0 1px 14px #f7fbff55;
+        width: 14%;
+        color: #2159b0;
         pointer-events: none;
       }
-      .copy span {
-        color: #db820f;
-      }
-      .copy small {
+      .copy svg {
         display: block;
-        margin-top: 1.5cqw;
-        font:
-          500 1.38cqw Jakarta,
-          'PingFang SC',
-          sans-serif;
-        letter-spacing: 0.035em;
+        width: 100%;
+        height: auto;
+        fill: currentColor;
+        stroke: none;
       }
       [data-light='night'] .copy {
-        color: #fafbff;
-        text-shadow: 0 1px 12px #07182d80;
-      }
-      [data-light='night'] .copy span {
-        color: var(--gold);
+        color: #a8ceff;
       }
       .with-titles .copy {
         display: block;
@@ -510,10 +489,7 @@
           gap: 13px;
           padding: 16px 0 12px;
         }
-        .logo {
-          font-size: 18px;
-        }
-        .logo img {
+        .logo svg {
           width: 23px;
           height: 23px;
         }
@@ -586,13 +562,9 @@
           mask-image: linear-gradient(transparent, black 21%);
         }
         article .copy {
-          font-size: 8.3cqw;
+          width: 34%;
           left: 7%;
           top: 24%;
-        }
-        article .copy small {
-          margin-top: 3.7cqw;
-          font-size: 3.9cqw;
         }
         .with-titles article .handle {
           top: 45%;
@@ -646,7 +618,7 @@
   <body>
     <header>
       <div class="logo">
-        <img src="../../content/public/mark.svg" alt="" />Sleepwalker
+        <svg viewBox="0 0 40 40" role="img" aria-label="Sola"><!--initial--></svg>
         <h1>头图预览</h1>
       </div>
       <div class="tools">
@@ -736,9 +708,7 @@
       >
     </footer>
     <template id="overlay">
-      <div class="copy" aria-hidden="true">
-        Sleepwalker’s Blog<span>.</span><small>你好，我是 Sola。</small>
-      </div>
+      <div class="copy" aria-hidden="true"><!--signature--></div>
       <div class="guide" aria-hidden="true">
         <b>原画</b><b>Blender</b>
         <div class="handle">
@@ -855,8 +825,8 @@
         }
       }
     </script>
+    <!-- prettier-ignore -->
     <script type="text/plain" id="font-licenses">
-Copyright 2011 The Lora Project Authors (https://github.com/cyrealtype/Lora-Cyrillic), with Reserved Font Name "Lora".
 Copyright 2020 The Plus Jakarta Sans Project Authors (https://github.com/tokotype/PlusJakartaSans)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.

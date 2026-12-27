@@ -597,6 +597,18 @@
         rail: ['#c1e8fb', '#001437', 81],
         air: ['#99d1df', '#03152e', 90]
       }
+      // Keep the page self-contained without putting a multi-kilobyte data URL in paint metrics.
+      // Decode each of the eight images on first use and keep its short URL for this page's lifetime.
+      const backgrounds = new Map()
+      function backgroundFor(scene, phase) {
+        const key = scene.id + phase
+        if (!backgrounds.has(key)) {
+          const bytes = Uint8Array.from(atob(scene[phase]), (c) => c.charCodeAt(0))
+          const file = new Blob([bytes], { type: 'image/webp' })
+          backgrounds.set(key, URL.createObjectURL(file))
+        }
+        return backgrounds.get(key)
+      }
       function paint() {
         const night = document.body.classList.contains('night')
         const scene = scenes.find((s) => s.id === select.value)
@@ -611,7 +623,7 @@
         }))
           header.style.setProperty('--' + k, v)
         $('.panorama').style.backgroundImage =
-          'url(data:image/webp;base64,' + (night ? scene.night : scene.day) + ')'
+          'url(' + backgroundFor(scene, night ? 'night' : 'day') + ')'
         const label = night ? '切到白天' : '切到夜晚'
         $('#sky span').textContent = label
         $('#sky').setAttribute('aria-label', label)

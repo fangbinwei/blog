@@ -2,10 +2,19 @@
 title: "Tapable 0.2.8 的插件机制"
 description: "从注册到执行，梳理 webpack 早期插件系统的工作方式。"
 category: "webpack"
+interactive: true
 date: "2019-11-02"
 ---
 
-# tapable 0.2.8
+<script setup>
+import CodeStudy from '../../../../.vitepress/theme/CodeStudy.vue'
+</script>
+
+# Tapable 0.2.8 的插件机制 {#tapable-0-2-8}
+
+<CodeStudy kind="tapable">返回值会传给下一个回调吗？</CodeStudy>
+
+在 Tapable 0.2.8 中，瀑布钩子 Waterfall 把上一个回调的返回值传给下一个回调。换成 BailResult，同一个 `0` 就能让调用停止。只有返回 `undefined` 才会继续。
 
 在webpack 1-3中, 依赖着tapable0.x版本, 使用它来添加和应用插件. tapable 2.x对项目进行了重构, 代码非常值得去分析, 追本溯源, 了解其0.x版本的代码, 并对比重构前后的代码, 希望有所收获.
 

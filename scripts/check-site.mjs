@@ -6,6 +6,8 @@ import { parseHTML } from 'linkedom'
 import legacy from '../tests/legacy.json' with { type: 'json' }
 import { apps, guide, projects, featuredTools, github } from '../.vitepress/theme/site.js'
 import { scenes } from '../.vitepress/theme/scenes.mjs'
+import { createRetriever } from '../.vitepress/theme/retrieve.mjs'
+import legacyImages from '../.vitepress/legacyImages.json' with { type: 'json' }
 
 const root = resolve('.vitepress/dist')
 const files = new Set(
@@ -81,6 +83,10 @@ for (const [file, doc] of pages) {
   }
   for (const element of doc.querySelectorAll('a[href], img[src], script[src], link[href]')) {
     const href = element.getAttribute('href') ?? element.getAttribute('src')
+    if (element.localName === 'img' && legacyImages[href]) {
+      const size = ['width', 'height'].map((key) => Number(element.getAttribute(key)))
+      assert.deepEqual(size, legacyImages[href], href)
+    }
     const target = new URL(href, url)
     if (target.origin !== origin) continue
     const path = resolveFile(decodeURIComponent(target.pathname))
@@ -97,10 +103,22 @@ const urls = Array.from(archive.querySelectorAll('.year a'), (a) => a.getAttribu
 const rss = read('/feed.xml')
 const sitemap = read('/sitemap.xml')
 const study = '/notes/airship.html'
-assert.equal(home.querySelector('.making')?.getAttribute('href'), study)
-assert.ok(urls.includes(study) && pages.has(study), 'The flight note must be in the archive')
-assert.ok(rss.includes('<link>' + origin + study + '</link>'))
-assert.ok(sitemap.includes('<loc>' + origin + study + '</loc>'))
+const sunset = '/notes/sunset.html'
+const vue = '/FrontEnd/Framework/Vue2.6.x/reactivePatch.html'
+const tapable = '/FrontEnd/Engineering/webpack/tapable.html'
+const reflect = '/FrontEnd/Javascript/ECMA/reflect_set.html'
+for (const note of [study, sunset]) {
+  assert.ok(repoLinks(home, '.making').includes(note), note)
+  assert.ok(urls.includes(note) && pages.has(note), note)
+  assert.ok(rss.includes('<link>' + origin + note + '</link>'))
+  assert.ok(sitemap.includes('<loc>' + origin + note + '</loc>'))
+}
+assert.ok(archive.querySelector('.filters').textContent.includes('文中演示'))
+assert.ok(pages.get(sunset).querySelector('.sunset-study canvas'))
+assert.equal(pages.get(sunset).querySelectorAll('.sun-cue').length, 3)
+assert.ok(pages.get(sunset).querySelector('a[href="/?scene=headland"]'))
+assert.ok(pages.get(reflect).querySelector('.reflect-study input'))
+for (const path of [vue, tapable]) assert.ok(pages.get(path).querySelector('.code-study .controls'))
 assert.equal(pages.get(study).querySelectorAll('.prop-study canvas').length, 2)
 assert.ok(pages.get(study).querySelector('a[href="/?scene=air"]'))
 assert.ok(!read('/index.html').includes('/notes/air/'), 'No study textures on the homepage')
@@ -116,8 +134,23 @@ for (const url of indexed) {
   assert.ok(doc, 'Search result ' + url)
   if (target.hash) assert.ok(doc.getElementById(decodeURIComponent(target.hash.slice(1))), url)
 }
-for (const el of pages.get(study).querySelectorAll('.vp-doc h2[id]'))
-  assert.ok(indexed.has(study + '#' + el.id), 'Missing search section ' + el.id)
+for (const note of [study, sunset])
+  for (const el of pages.get(note).querySelectorAll('.vp-doc h2[id]'))
+    assert.ok(indexed.has(note + '#' + el.id), 'Missing search section ' + el.id)
+const search = createRetriever(entries)
+for (const [question, url, excerpt] of [
+  ['Vue 改了 class，DOM 何时更新？', vue, 'Watcher'],
+  ['瀑布钩子会传递什么？', tapable + '#applypluginswaterfall', 'args[0]'],
+  ['桨叶之间的云为什么会动？', study + '#让桨叶之间留空', 'WebGL'],
+  ['日落', sunset + '#半轮太阳', '0.76'],
+  ['两次赋值', vue, 'Watcher'],
+  ['返回值会传给下一个回调吗？', tapable, 'BailResult'],
+  ['赋值给代理，哪个对象会改变？', reflect, 'receiver']
+]) {
+  const [first] = search(question)
+  assert.equal(first?.url, url, question)
+  assert.ok(first.preview.includes(excerpt), question)
+}
 for (const path of Object.keys(legacy)) {
   const listed = !pages.get(path).querySelector('meta[name=robots][content=noindex]')
   assert.equal(urls.includes(path), listed, path)

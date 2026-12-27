@@ -2,12 +2,21 @@
 title: "改一个 class，Vue 2 做了什么？"
 description: "把响应式数据、渲染 Watcher 和 DOM 更新串起来。"
 category: "Vue"
+interactive: true
 date: "2020-07-21"
 ---
 
-# patch与响应式
+<script setup>
+import CodeStudy from '../../../../.vitepress/theme/CodeStudy.vue'
+</script>
+
+# 改一个 class，Vue 2 做了什么？ {#patch与响应式}
 
 > vue@2.6.11
+
+<CodeStudy kind="vue">两次赋值，DOM 更新几次？</CodeStudy>
+
+在这个 Vue 2 示例里，同一轮同步代码连续修改两次 `class`，数据会立即改变，DOM 要等队列里的渲染 Watcher 执行后才更新。试试「改回原值」，这次组件重新渲染了，DOM 却一次也没写。
 
 Vue一大特点就是在响应式数据变化的时候, 页面的 DOM 会自动随之更新.
 

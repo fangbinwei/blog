@@ -5,6 +5,7 @@ const props = defineProps({ category: String, url: String, scene: String })
 const id = useId()
 const motif = computed(() => {
   if (props.scene === 'air') return 'air'
+  if (props.scene === 'headland') return 'headland'
   if (props.category === '算法') return 'stars'
   if (props.category === 'JavaScript') return 'reflection'
   if (props.url.endsWith('/mixin-extend.html')) return 'ridges'
@@ -92,6 +93,33 @@ const motif = computed(() => {
           stroke-linecap="round"
         />
       </g>
+    </g>
+    <g v-else-if="motif === 'headland'">
+      <circle cx="53" cy="66" r="15" fill="var(--glow)" />
+      <path
+        d="M0 68Q18 65 26 70L34 75H0ZM180 49L161 55L154 62L148 60L126 70L89 76H180Z"
+        opacity=".34"
+      />
+      <path d="M0 74H180V120H0Z" opacity=".57" />
+      <g fill="var(--glow)">
+        <path
+          d="M36 76h29l-20 2Zm9 5 17-1-9 2Zm-1 5 16-1-11 2Zm9 5 16-1-14 2Zm-19 6 26-2-9 2Zm6 5 27-2-19 3Z"
+        />
+        <path d="M29 27l88 9v3L17 47Z" opacity=".24" />
+      </g>
+      <path d="M180 77L163 73 141 78 120 73 102 79 98 88 87 91 82 103 60 109 54 120H180Z" />
+      <path d="M105 78l6-36h12l4 33Z" fill="#e7d6b6" />
+      <path d="M117 42l6 1 4 32-9 1Z" fill="#9b765e" />
+      <path d="M108 33l9-7 10 7-2 1v7h3v2l-4 3h-14l-4-3v-2h3v-7Z" />
+      <path d="M112 34h10v6h-10Zm0 17h3v5h-3Zm0 10h3v5h-3Z" fill="var(--glow)" />
+      <path d="M128 76v-9l11-8 11 8v10Z" fill="#dba47b" />
+      <path d="M125 68l14-11 14 11-4 1-10-8-11 9Z" fill="#8b3c2e" />
+      <path d="M133 69h4v5h-4Zm8 0h4v5h-4Z" fill="var(--glow)" />
+      <path
+        d="M128 76q24 2 14 8t-19 17q-6 6 22 19h-18q-16-11-7-20t21-17q5-5-13-7Z"
+        fill="var(--mist)"
+        opacity=".57"
+      />
     </g>
     <g v-else-if="motif === 'stars'">
       <path
@@ -223,6 +251,11 @@ const motif = computed(() => {
   --tone: #b98260;
   --zenith: #80b9c8;
   --mist: #ffdaab;
+}
+.headland {
+  --tone: #4b829b;
+  --zenith: #8996bf;
+  --mist: #ffa773;
 }
 .reflection {
   --tone: #e89964;

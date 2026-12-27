@@ -36,15 +36,16 @@ date: "2026-12-27"
 
 - 不要把未公开的笔记或草稿放进 `content/`。设置 `archived: true` 只会从导航、搜索、订阅和站点地图移除页面，原链接仍可访问。
 - 旧文章的首发日取自迁移前的 Git 历史。已有标题的 `{#旧ID}` 保留历史深链。修改标题或调整章节后请运行 `npm run check`，对照 `tests/legacy.json` 核对原始的 15 个网址和 254 个锚点。
-- 主题组件位于 `.vitepress/theme/`。书架交互的轨迹在 `trace.mjs`，代理写入实验在 `reflect.mjs`。后者是给 2020 年文章补充的交互示例。
-- 「带着原文问 AI」只在当前页面提取所选章节的前 4,000 个字符，读者可以预览并复制。没有在线模型调用或 API 密钥。
-- [首页插画的生成记录](./artwork.md) 放在站点内容目录之外。正文中的历史图床链接保持不变。
+- 文章有交互演示时在 frontmatter 写入 `interactive: true`，归档可用 [文中演示](https://blog.nicelittle.app/guide/?filter=demos) 筛选。主题组件位于 `.vitepress/theme/`。书架的轨迹在 `trace.mjs`，Vue 2 的简化模拟与 Tapable 0.2.8 的同步回调在 `codeStudy.mjs`，实际执行的代理写入实验在 `reflect.mjs`。演示题目写在 Markdown 里作为组件的默认插槽，便于检索。
+- 站内搜索首次打开时加载公开文章的分节索引。`retrieve.mjs` 在浏览器中按关键词、标识符和近义词匹配，读者可复制问题、最多三段原文及出处链接。文章内的「带着原文问 AI」可预览、复制所选章节的前 4,000 个字符。两处都不上传提问，也不调用在线模型。
+- [首页插画的生成记录](./artwork.md) 放在站点内容目录之外。正文中的历史图床链接保持不变。`.vitepress/legacyImages.json` 记录原始宽高，用于在加载前给插图留出位置，使搜索跳转到的段落保持稳定。替换图床文件时请同步尺寸。
 - [飞艇制作手记](content/notes/airship.md)使用 `scene: air`。首页的「换景」链接指向这篇文章，归档、搜索和 RSS 沿用常规文章流程。高清对比图在画布进入视口时按当前光照加载，详见[特写渲染说明](artwork.md#船尾特写)。
+- [灯塔制作手记](content/notes/sunset.md)使用 `scene: headland`。正文的日落、月升和白天可直接定位到演示帧。时间轴复用首页的 `sunCycle.mjs` 和着色器，操作只在文章内生效。
 
 ## 全站场景与首页头图
 
 - 《雪岭行者》《海角灯塔》和《云上航行》采用 Blender 渲染，《海岸列车》保留手绘原画。另两张候选稿各自的日夜版本保存在 `design/studies/`，仅用于对比。
-- 页面共用根元素上的 `data-scene` 和 `.dark`。`atmosphere.css` 管理配色、首页渐变和内页取景，`Cover.vue` 绘制文章插画，`BridgeArt.vue` 复用当前头图，`Horizon.vue` 绘制四种页尾剪影。归档、文章和 404 页只用静态风景，无需启动 WebGL。
+- 页面共用根元素上的 `data-scene` 和 `.dark`。`atmosphere.css` 管理配色、首页渐变和内页取景，`Cover.vue` 绘制文章插画，`BridgeArt.vue` 复用当前头图，`Horizon.vue` 绘制四种页尾剪影。内页页眉和侧栏只用静态风景。灯塔手记的插图进入视口后才加载 WebGL，缺少 WebGL 2 时使用 CSS 叠图。
 
 - 首次访问默认每 24 小时随机换景。刷新不会重置计时，下一次会排除当前场景。「换景」可改为每 1 小时、6 小时、24 小时或 7 天轮换。点选缩略图可固定场景，「随机一张」保留当前轮换间隔并重新计时。浏览器的 `sola-scene` 保存固定场景 ID 或带有到期时间的轮换记录，无法识别的场景 ID 按现有规则重新随机选景。
 - `/?scene=summit`、`/?scene=headland`、`/?scene=rail` 和 `/?scene=air` 是单次预览，打开链接不覆盖已有选择。点选场景或调整轮换设置会退出预览。

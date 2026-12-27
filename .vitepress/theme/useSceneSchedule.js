@@ -14,7 +14,8 @@ export function useSceneSchedule(isDark) {
   const autoSky = ref(true)
   const switchSky = shallowRef()
   const memory = new Map()
-  let target, timer, events, pending
+  const target = ref(false)
+  let timer, events, pending
   function read(key) {
     if (memory.has(key)) return memory.get(key)
     try {
@@ -33,8 +34,8 @@ export function useSceneSchedule(isDark) {
   }
 
   function setSky(night, manual = false) {
-    if (night === target) return
-    target = night
+    if (night === target.value) return
+    target.value = night
     if (switchSky.value?.(night)) return
     const change = () => {
       isDark.value = night
@@ -50,12 +51,12 @@ export function useSceneSchedule(isDark) {
 
   function toggleTheme() {
     autoSky.value = false
-    save(skyKey, target ? 'light' : 'dark')
-    setSky(!target, true)
+    save(skyKey, target.value ? 'light' : 'dark')
+    setSky(!target.value, true)
   }
 
   function setAutoSky(enabled) {
-    save(skyKey, enabled ? 'clock' : target ? 'dark' : 'light')
+    save(skyKey, enabled ? 'clock' : target.value ? 'dark' : 'light')
     refresh()
   }
 
@@ -132,7 +133,7 @@ export function useSceneSchedule(isDark) {
   if (typeof document !== 'undefined') {
     const root = document.documentElement
     if (root.dataset.sessionScene) memory.set(sceneKey, root.dataset.sessionScene)
-    target = isDark.value = root.classList.contains('dark')
+    target.value = isDark.value = root.classList.contains('dark')
     watch(isDark, (value) => root.classList.toggle('dark', value), { flush: 'sync' })
   }
   onMounted(() => {
@@ -165,5 +166,5 @@ export function useSceneSchedule(isDark) {
     setAutoSky,
     choose
   })
-  return toggleTheme
+  return { toggleTheme, targetDark: target }
 }

@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { listPosts } from './posts.mjs'
 import { projects } from './theme/site.js'
 import { sceneBoot } from './sceneBoot.mjs'
+import legacyImages from './legacyImages.json' with { type: 'json' }
 
 const origin = 'https://blog.solaz.top'
 const title = "Sleepwalker's Blog"
@@ -25,7 +26,24 @@ export default defineConfig({
     ['link', { rel: 'icon', href: '/mark.svg', type: 'image/svg+xml' }],
     ['link', { rel: 'alternate', type: 'application/rss+xml', title, href: '/feed.xml' }]
   ],
-  markdown: { lineNumbers: true, headers: { level: [2, 3] } },
+  markdown: {
+    lineNumbers: true,
+    headers: { level: [2, 3] },
+    config(md) {
+      // Reserve the original diagrams' space before a search result scrolls to its heading.
+      const image = md.renderer.rules.image
+      md.renderer.rules.image = (tokens, index, ...args) => {
+        const token = tokens[index]
+        const size = legacyImages[token.attrGet('src')]
+        if (size) {
+          token.attrSet('width', String(size[0]))
+          token.attrSet('height', String(size[1]))
+          token.attrSet('loading', 'lazy')
+        }
+        return image(tokens, index, ...args)
+      }
+    }
+  },
   transformPageData(page) {
     const path = page.relativePath.replace(/(^|\/)index\.md$/, '$1').replace(/\.md$/, '.html')
     const head = (page.frontmatter.head ||= [])

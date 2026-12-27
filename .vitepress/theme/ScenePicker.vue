@@ -18,7 +18,7 @@ const picker = ref()
 const opened = ref(false)
 const pending = ref('')
 const error = ref('')
-const flightNote = posts.find((post) => post.scene === 'air')
+const sceneNotes = posts.filter((post) => post.scene)
 
 function open() {
   opened.value = true
@@ -89,11 +89,20 @@ async function load(id, hours = 0) {
         </button>
       </div>
       <p v-if="error" role="alert">{{ error }}</p>
-      <a v-if="flightNote" class="making" :href="flightNote.url" @click="picker.close()">
-        <BookOpen :size="16" />
-        <span>《云上航行》手记</span>{{ flightNote.title }}
-        <ArrowRight :size="15" />
-      </a>
+      <div v-if="sceneNotes.length" class="making-notes">
+        <a
+          v-for="note in sceneNotes"
+          :key="note.url"
+          class="making"
+          :href="note.url"
+          @click="picker.close()"
+        >
+          <BookOpen :size="16" />
+          <span>{{ scenes.find((s) => s.id === note.scene)?.title }}</span>
+          {{ note.title }}
+          <ArrowRight :size="15" />
+        </a>
+      </div>
       <div class="settings">
         <label for="rotation">
           <span
@@ -167,12 +176,14 @@ dialog {
   min-height: 34px;
   color: var(--vp-c-brand-1);
 }
+.making-notes {
+  margin: 12px 0 -6px;
+}
 .making {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 10px 0 -8px;
-  min-height: 36px;
+  min-height: 38px;
   color: var(--vp-c-brand-1);
   font-size: 14px;
   flex-wrap: wrap;
@@ -181,6 +192,10 @@ dialog {
   flex-shrink: 0;
   color: var(--vp-c-text-2);
   font-size: 12px;
+  margin-right: 5px;
+}
+.making svg:last-child {
+  margin-left: auto;
 }
 .making:hover {
   text-decoration: underline;
@@ -191,7 +206,7 @@ dialog {
     font-size: 13px;
     gap: 4px;
   }
-  .making svg {
+  .making svg:first-child {
     display: none;
   }
 }

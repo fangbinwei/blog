@@ -2,6 +2,7 @@
 title: "Reflect.set()，翻看 ECMAScript 2020"
 description: "给代理对象赋值一次，为什么 set 和 defineProperty 都会触发？"
 category: "JavaScript"
+interactive: true
 date: "2020-10-03"
 ---
 
@@ -9,9 +10,11 @@ date: "2020-10-03"
 import ReflectExperiment from '../../../../.vitepress/theme/ReflectExperiment.vue'
 </script>
 
-# Reflect.set(), 翻看ECMA2020
+# Reflect.set()，翻看 ECMAScript 2020 {#reflect-set-翻看ecma2020}
 
-<ReflectExperiment />
+<ReflectExperiment>赋值给代理，哪个对象会改变？</ReflectExperiment>
+
+这个例子里，`Reflect.set` 遇到的是可写的数据属性。把代理传作 `receiver`，写入会再经过代理的 `defineProperty` 拦截器。把另一个空对象传进去，新值就落在那个对象上，`target.a` 仍是原值。
 
 > 当下理解有限, 难免有误
 

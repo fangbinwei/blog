@@ -46,7 +46,8 @@ const prompt = computed(() => {
   const part = parts.value[section.value]
   if (!part) return ''
   const url =
-    'https://blog.solaz.top/' +
+    location.origin +
+    '/' +
     page.value.relativePath.replace(/\.md$/, '.html') +
     '#' +
     encodeURIComponent(part.id)
@@ -92,8 +93,9 @@ async function copy() {
       >
       <textarea ref="preview" aria-label="提问预览" readonly :value="prompt"></textarea>
       <div>
-        <small role="status">{{ feedback }}</small
-        ><button type="button" @click="copy"><Copy />复制提问</button>
+        <small role="status">{{ feedback }}</small><button type="button" @click="copy">
+          <Copy />复制提问
+        </button>
       </div>
     </form>
   </dialog>

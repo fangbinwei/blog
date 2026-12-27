@@ -21,7 +21,7 @@ watch(
   () => page.value.relativePath,
   () => (open.value = false)
 )
-const toggleTheme = useSceneSchedule(isDark)
+const { toggleTheme, targetDark } = useSceneSchedule(isDark)
 
 const mounted = ref(false)
 onMounted(() => (mounted.value = true))
@@ -45,10 +45,10 @@ onMounted(() => (mounted.value = true))
         <Search @show="open = false" />
         <button
           type="button"
-          :aria-label="mounted && isDark ? '切换到浅色' : '切换到深色'"
+          :aria-label="mounted && targetDark ? '切换到浅色' : '切换到深色'"
           @click="toggleTheme"
         >
-          <Sun v-if="mounted && isDark" /><Moon v-else />
+          <Sun v-if="mounted && targetDark" /><Moon v-else />
         </button>
         <a class="gh" :href="github" aria-label="Sola 的 GitHub" target="_blank" rel="noopener"
           ><svg viewBox="0 0 24 24" fill="currentColor">

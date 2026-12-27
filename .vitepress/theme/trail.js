@@ -82,7 +82,9 @@ export function createTrail(canvas, initial) {
             gl.generateMipmap(gl.TEXTURE_2D)
             gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
           }
-          ready = true
+          // Uploads can fail without throwing, e.g. on low-memory GPUs.
+          // Only check once per texture, never on the render loop.
+          ready = gl.getError() === gl.NO_ERROR && !gl.isContextLost()
         }
         image.src = url
       },

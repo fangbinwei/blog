@@ -2,6 +2,7 @@
 title: "LeetCode 热题 100：知识地图与故事化讲解"
 description: "从整理书架到走迷宫，用 16 个生活场景拆解常见算法。"
 category: "算法"
+interactive: true
 date: "2026-03-25"
 ---
 

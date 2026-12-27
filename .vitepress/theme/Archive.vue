@@ -1,13 +1,31 @@
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { data as posts } from './posts.data.js'
 import { ArrowUpRight } from '@lucide/vue'
 const category = ref('全部')
-const categories = ['全部', ...new Set(posts.map((p) => p.category))]
+const demos = '文中演示'
+const categories = ['全部', demos, ...new Set(posts.map((p) => p.category))]
+onMounted(() => {
+  const filter = new URL(location.href).searchParams.get('filter')
+  if (filter === 'demos') category.value = demos
+  else if (categories.includes(filter)) category.value = filter
+})
+function choose(value) {
+  category.value = value
+  const url = new URL(location.href)
+  if (value === '全部') url.searchParams.delete('filter')
+  else url.searchParams.set('filter', value === demos ? 'demos' : value)
+  history.replaceState(history.state, '', url)
+}
 const groups = computed(() => {
   const groups = new Map()
   for (const p of posts) {
-    if (category.value !== '全部' && category.value !== p.category) continue
+    if (
+      category.value === demos
+        ? !p.interactive
+        : category.value !== '全部' && category.value !== p.category
+    )
+      continue
     const year = p.date.slice(0, 4)
     if (!groups.has(year)) groups.set(year, [])
     groups.get(year).push(p)
@@ -23,7 +41,7 @@ const groups = computed(() => {
       <h1>文章归档</h1>
     </div>
     <div class="filters">
-      <button v-for="c in categories" :key="c" @click="category = c" :aria-pressed="category === c">
+      <button v-for="c in categories" :key="c" @click="choose(c)" :aria-pressed="category === c">
         {{ c }}
       </button>
     </div>

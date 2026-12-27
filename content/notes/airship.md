@@ -4,6 +4,7 @@ description: "给《云上航行》的飞艇装上螺旋桨之后，云里多了
 category: "制作手记"
 date: "2026-12-27"
 scene: air
+interactive: true
 ---
 
 <script setup>

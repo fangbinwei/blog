@@ -27,7 +27,13 @@ onMounted(() => {
 })
 onUnmounted(() => media?.removeEventListener('change', sync))
 let zoom
-onMounted(() => (zoom = mediumZoom('.vp-doc img', { background: 'var(--vp-c-bg)', margin: 18 })))
+onMounted(
+  () =>
+    (zoom = mediumZoom('.vp-doc img:not([data-no-zoom])', {
+      background: 'var(--vp-c-bg)',
+      margin: 18
+    }))
+)
 onUnmounted(() => zoom?.detach())
 </script>
 <template>

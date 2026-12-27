@@ -10,19 +10,24 @@ function* blocks(parent) {
   }
 }
 
-export function searchSections(html, url, { title, description, category }) {
+export function searchSections(html, url, { title, description, category, author }) {
   const { document } = parseHTML('<main>' + html + '</main>')
   for (const node of document.querySelectorAll(
-    'script,style,.line-numbers-wrapper,.header-anchor,.copy'
+    'script,style,.line-numbers-wrapper,.header-anchor,.copy,.byline'
   ))
     node.remove()
 
-  let part = { url, title, text: [description, category].filter(Boolean).join('\n') }
+  let part = {
+    url,
+    title,
+    author,
+    text: [description, category, author].filter(Boolean).join('\n')
+  }
   const sections = [part]
   for (const el of blocks(document.querySelector('main'))) {
     const text = el.textContent.replace(/\s+/g, ' ').trim()
     if (el.nodeType === 1 && el.matches(heading)) {
-      part = { url: url + '#' + el.id, title, heading: text, text: '' }
+      part = { url: url + '#' + el.id, title, author, heading: text, text: '' }
       sections.push(part)
     } else if (text) part.text += (part.text ? '\n' : '') + text
   }

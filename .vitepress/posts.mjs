@@ -18,6 +18,7 @@ export function listPosts(pages) {
         date,
         category,
         url,
+        author: f.author,
         scene: f.scene,
         interactive: f.interactive === true
       }

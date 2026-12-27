@@ -27,6 +27,17 @@ const resolveFile = (path) => (path.endsWith('/') ? path + 'index.html' : path)
 for (const path of ['/', '/guide/', '/404.html', ...Object.keys(legacy)])
   assert.ok(pages.has(resolveFile(path)), path)
 const home = pages.get('/index.html')
+const study = '/notes/airship.html'
+const sunset = '/notes/sunset.html'
+const agent = 'Codex（AI Agent）'
+const agentNotes = [...pages.keys()].filter((file) =>
+  pages.get(file).querySelector('.vp-doc .byline')?.textContent.includes(agent)
+)
+assert.ok(agentNotes.includes(study) && agentNotes.includes(sunset))
+for (const story of home.querySelectorAll('a.story')) {
+  if (agentNotes.includes(story.getAttribute('href')))
+    assert.equal(story.querySelector('span.credit')?.textContent, agent)
+}
 for (const { id } of scenes) {
   for (const prefix of ['/', '/scenes/']) {
     for (const phase of ['day', 'night']) {
@@ -69,7 +80,11 @@ for (const [file, doc] of pages) {
   const url = origin + file.replace(/\/index\.html$/, '/')
   if (file !== '/404.html')
     assert.equal(doc.querySelector('link[rel=canonical]')?.getAttribute('href'), url, file)
-  assert.equal(doc.querySelector('meta[name=author]')?.getAttribute('content'), 'Sola', file)
+  assert.deepEqual(
+    Array.from(doc.querySelectorAll('meta[name=author]'), (tag) => tag.getAttribute('content')),
+    [agentNotes.includes(file) ? agent : 'Sola'],
+    file
+  )
   if (file !== '/404.html')
     assert.match(doc.querySelector('footer')?.textContent ?? '', /Sola/, file)
   const old = legacy[file]
@@ -102,8 +117,6 @@ const archive = pages.get('/guide/index.html')
 const urls = Array.from(archive.querySelectorAll('.year a'), (a) => a.getAttribute('href'))
 const rss = read('/feed.xml')
 const sitemap = read('/sitemap.xml')
-const study = '/notes/airship.html'
-const sunset = '/notes/sunset.html'
 const vue = '/FrontEnd/Framework/Vue2.6.x/reactivePatch.html'
 const tapable = '/FrontEnd/Engineering/webpack/tapable.html'
 const reflect = '/FrontEnd/Javascript/ECMA/reflect_set.html'
@@ -112,6 +125,17 @@ for (const note of [study, sunset]) {
   assert.ok(urls.includes(note) && pages.has(note), note)
   assert.ok(rss.includes('<link>' + origin + note + '</link>'))
   assert.ok(sitemap.includes('<loc>' + origin + note + '</loc>'))
+  const credit = pages.get(note).querySelector('.vp-doc h1 + .byline')?.textContent
+  assert.ok(credit?.includes(agent) && credit.includes('Sola'), note)
+  assert.ok(
+    rss
+      .split('<item>')
+      .some(
+        (item) =>
+          item.includes('<link>' + origin + note + '</link>') &&
+          item.includes('<dc:creator>' + agent + '</dc:creator>')
+      )
+  )
 }
 assert.ok(archive.querySelector('.filters').textContent.includes('文中演示'))
 assert.ok(pages.get(sunset).querySelector('.sunset-study canvas'))
@@ -134,10 +158,14 @@ for (const url of indexed) {
   assert.ok(doc, 'Search result ' + url)
   if (target.hash) assert.ok(doc.getElementById(decodeURIComponent(target.hash.slice(1))), url)
 }
-for (const note of [study, sunset])
+for (const note of agentNotes)
   for (const el of pages.get(note).querySelectorAll('.vp-doc h2[id]'))
     assert.ok(indexed.has(note + '#' + el.id), 'Missing search section ' + el.id)
 const search = createRetriever(entries)
+const byAuthor = search('Codex')
+assert.deepEqual(new Set(byAuthor.map((item) => item.url)), new Set(agentNotes))
+assert.ok(byAuthor.every((item) => item.author === agent && item.preview !== agent))
+assert.ok(entries.every((entry) => !entry.text.includes('$frontmatter')))
 for (const [question, url, excerpt] of [
   ['Vue 改了 class，DOM 何时更新？', vue, 'Watcher'],
   ['瀑布钩子会传递什么？', tapable + '#applypluginswaterfall', 'args[0]'],

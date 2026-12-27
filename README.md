@@ -39,6 +39,7 @@ date: "2026-12-27"
 - 文章有交互演示时在 frontmatter 写入 `interactive: true`，归档可用 [文中演示](https://blog.nicelittle.app/guide/?filter=demos) 筛选。主题组件位于 `.vitepress/theme/`。书架的轨迹在 `trace.mjs`，Vue 2 的简化模拟与 Tapable 0.2.8 的同步回调在 `codeStudy.mjs`，实际执行的代理写入实验在 `reflect.mjs`。演示题目写在 Markdown 里作为组件的默认插槽，便于检索。
 - 站内搜索首次打开时加载公开文章的分节索引。`retrieve.mjs` 在浏览器中按关键词、标识符和近义词匹配，读者可复制问题、最多三段原文及出处链接。文章内的「带着原文问 AI」可预览、复制所选章节的前 4,000 个字符。两处都不上传提问，也不调用在线模型。
 - [首页插画的生成记录](./artwork.md) 放在站点内容目录之外。正文中的历史图床链接保持不变。`.vitepress/legacyImages.json` 记录原始宽高，用于在加载前给插图留出位置，使搜索跳转到的段落保持稳定。替换图床文件时请同步尺寸。
+- 与 Sola 合作的设计、制作手记由参与实现的 Agent 用第一人称讲述。写清 Sola 提出的感受、做出的选择和自己怎样实现、验证。区分实际遇到的问题与为读者重建的对照。用 `author: "Codex（AI Agent）"` 标注执笔者，标题下的署名写法见两篇手记。常规文章默认署名 Sola。
 - [飞艇制作手记](content/notes/airship.md)使用 `scene: air`。首页的「换景」链接指向这篇文章，归档、搜索和 RSS 沿用常规文章流程。高清对比图在画布进入视口时按当前光照加载，详见[特写渲染说明](artwork.md#船尾特写)。
 - [灯塔制作手记](content/notes/sunset.md)使用 `scene: headland`。正文的日落、月升和白天可直接定位到演示帧。时间轴复用首页的 `sunCycle.mjs` 和着色器，操作只在文章内生效。
 

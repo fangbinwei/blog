@@ -55,7 +55,9 @@ const prompt = computed(() => {
   return [
     question.value,
     '',
-    frontmatter.value.title + ' · ' + frontmatter.value.date,
+    [frontmatter.value.title, frontmatter.value.author, frontmatter.value.date]
+      .filter(Boolean)
+      .join(' · '),
     part.title,
     url,
     '',

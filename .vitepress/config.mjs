@@ -47,6 +47,9 @@ export default defineConfig({
   transformPageData(page) {
     const path = page.relativePath.replace(/(^|\/)index\.md$/, '$1').replace(/\.md$/, '.html')
     const head = (page.frontmatter.head ||= [])
+    // The global fallback covers VitePress's generated 404. Each normal
+    // page needs its own tag so the client router can swap it on navigation.
+    head.push(['meta', { name: 'author', content: page.frontmatter.author || 'Sola' }])
     if (page.frontmatter.archived) {
       archived.add(path)
       head.push(['meta', { name: 'robots', content: 'noindex' }])
@@ -61,8 +64,9 @@ export default defineConfig({
     const posts = await createContentLoader('**/*.md', { transform: listPosts }).load()
     const items = posts
       .map(
-        ({ title, description, date, url }) => `<item>
+        ({ title, description, date, url, author }) => `<item>
       <title>${xml(title)}</title><description>${xml(description)}</description>
+      <dc:creator>${xml(author || 'Sola')}</dc:creator>
       <link>${origin}${xml(url)}</link><guid>${origin}${xml(url)}</guid>
       <pubDate>${new Date(date + 'T00:00:00Z').toUTCString()}</pubDate>
     </item>`
@@ -71,7 +75,7 @@ export default defineConfig({
     await writeFile(
       join(outDir, 'feed.xml'),
       `<?xml version="1.0" encoding="UTF-8"?>
-<rss version="2.0"><channel><title>${title}</title><link>${origin}/</link><language>zh-CN</language>
+<rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>${title}</title><link>${origin}/</link><language>zh-CN</language>
 <description>Sola 的技术博客</description>${items}</channel></rss>`
     )
     await writeFile(

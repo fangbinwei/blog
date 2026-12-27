@@ -30,6 +30,9 @@ import BridgeArt from './BridgeArt.vue'
         <div>
           <div class="meta">
             <b>{{ post.category }}</b><i />{{ post.date.replaceAll('-', '.') }}
+            <template v-if="post.author">
+              <i class="credit" /><span class="credit">{{ post.author }}</span>
+            </template>
           </div>
           <h3>{{ post.title }}</h3>
           <p>{{ post.description }}</p>

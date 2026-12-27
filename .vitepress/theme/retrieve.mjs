@@ -61,7 +61,7 @@ function passage(item, q, hits) {
   const lines = item.text.split('\n')
   for (const [i, line] of lines.entries()) {
     const text = normalize(line)
-    if (!text || text === normalize(item.title)) continue
+    if (!text || text === normalize(item.title) || line === item.author) continue
     const exact = text.indexOf(q)
     let score = exact < 0 ? 0 : 12,
       first = exact

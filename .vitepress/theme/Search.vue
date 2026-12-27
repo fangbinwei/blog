@@ -85,7 +85,7 @@ async function copy() {
   const term = phrase.value
   const excerpts = references.value.map((r, i) =>
     [
-      '[' + (i + 1) + '] ' + r.title + (r.heading ? ' · ' + r.heading : ''),
+      '[' + (i + 1) + '] ' + [r.title, r.heading, r.author].filter(Boolean).join(' · '),
       new URL(r.url, location.origin).href,
       r.preview
     ].join('\n')
@@ -170,7 +170,8 @@ onUnmounted(() => window.removeEventListener('keydown', shortcut))
         >
           <span class="label"
             ><strong>{{ item.title }}</strong
-            ><span v-if="item.heading"> · {{ item.heading }}</span></span
+            ><span v-if="item.heading"> · {{ item.heading }}</span>
+            <span v-else-if="item.author"> · {{ item.author }}</span></span
           >
           <small v-if="item.parts.length"
             ><template v-for="(part, n) of item.parts" :key="n"

@@ -702,6 +702,7 @@ dialog::backdrop {
     font-size: 16px;
     margin: 3px 0;
   }
+  .story .credit,
   .story p {
     display: none;
   }

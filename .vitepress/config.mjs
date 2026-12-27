@@ -11,6 +11,7 @@ const xml = (s) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll
 const archived = new Set()
 
 export default defineConfig({
+  vite: { optimizeDeps: { include: ['@lucide/vue', 'medium-zoom'] } },
   srcDir: 'content',
   srcExclude: projects.length ? [] : ['projects/**'],
   lang: 'zh-CN',
@@ -24,7 +25,7 @@ export default defineConfig({
     ['link', { rel: 'icon', href: '/mark.svg', type: 'image/svg+xml' }],
     ['link', { rel: 'alternate', type: 'application/rss+xml', title, href: '/feed.xml' }]
   ],
-  markdown: { math: true, lineNumbers: true, headers: { level: [2, 3] } },
+  markdown: { lineNumbers: true, headers: { level: [2, 3] } },
   transformPageData(page) {
     const path = page.relativePath.replace(/(^|\/)index\.md$/, '$1').replace(/\.md$/, '.html')
     const head = (page.frontmatter.head ||= [])

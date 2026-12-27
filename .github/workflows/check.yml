@@ -15,10 +15,55 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm run check
+      - run: npm run pages:build
+      - name: Test Pages routes, redirects and visual assets
+        shell: bash
+        run: |
+          npm run pages:preview > "$RUNNER_TEMP/pages.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          if ! curl -fsS --retry 35 --retry-connrefused --retry-delay 1 --max-time 3 \
+            http://127.0.0.1:8789/ -o /dev/null 2>/dev/null; then
+            cat "$RUNNER_TEMP/pages.log"
+            exit 1
+          fi
+          npm run pages:check
       - uses: actions/upload-artifact@v4
         with:
           name: blog-${{ github.sha }}
           path: .vitepress/dist
           if-no-files-found: error
           retention-days: 7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pages-${{ github.sha }}
+          path: .vitepress/pages-mirror
+          if-no-files-found: error
+          retention-days: 7
+
+  # Opt in by setting the account variable and a dedicated Pages token.
+  # No deployment from pull requests or arbitrary branches.
+  publish-pages:
+    needs: site
+    if: >-
+      github.event_name == 'push' && vars.CLOUDFLARE_ACCOUNT_ID != '' &&
+      (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/feat/sleepwalker-vitepress')
+    concurrency: pages-${{ github.ref }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          name: pages-${{ github.sha }}
+          path: site
+      - name: Upload the tested mirror to Cloudflare Pages
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          PAGES_BRANCH: ${{ github.ref == 'refs/heads/master' && 'main' || 'preview' }}
+        run: |
+          npx --yes wrangler@4.177.0 pages deploy site \
+            --project-name sola-sleepwalker --branch "$PAGES_BRANCH" --commit-hash "$GITHUB_SHA"

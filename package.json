@@ -23,10 +23,17 @@
     "@fontsource-variable/plus-jakarta-sans": "6.0.0",
     "@lucide/vue": "1.96.0",
     "linkedom": "0.18.15",
-    "markdown-it-mathjax3": "4.3.2",
     "medium-zoom": "1.1.2",
     "prettier": "3.10.3",
     "vitepress": "1.6.4",
     "vue": "3.5.48"
+  },
+  "overrides": {
+    "vitepress": {
+      "vite": "6.4.6"
+    },
+    "linkedom": {
+      "htmlparser2": "11.0.0"
+    }
   }
 }

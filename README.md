@@ -17,6 +17,8 @@ npm run preview
 
 `npm run docs:dev` 和 `npm run docs:build` 仍可使用。依赖以 `package-lock.json` 为准。构建结果在 `.vitepress/dist/`。
 
+VitePress 1.6.4 和 LinkeDOM 0.18.15 的传递依赖在 `package.json` 中做了两项限定覆盖，分别使用 Vite 6.4.6 和 htmlparser2 11.0.0，超出了上游最初声明的主版本范围。升级这两个父包时，先尝试移除覆盖并复测开发服务器冷启动、搜索、静态构建和 Pages 路由。现有文章没有使用公式，当前构建已移除 MathJax 插件。
+
 ## 写文章
 
 将 Markdown 放在 `content/`。文件路径决定公开地址。用双引号包住实际发布日期，归档、搜索、推荐和 RSS 都从文章元数据生成。
@@ -37,6 +39,7 @@ date: "2026-12-27"
 - 主题组件位于 `.vitepress/theme/`。书架交互的轨迹在 `trace.mjs`，代理写入实验在 `reflect.mjs`。后者是给 2020 年文章补充的交互示例。
 - 「带着原文问 AI」只在当前页面提取所选章节的前 4,000 个字符，读者可以预览并复制。没有在线模型调用或 API 密钥。
 - [首页插画的生成记录](./artwork.md) 放在站点内容目录之外。正文中的历史图床链接保持不变。
+- [飞艇制作手记](content/notes/airship.md)使用 `scene: air`。首页的「换景」链接指向这篇文章，归档、搜索和 RSS 沿用常规文章流程。高清对比图在画布进入视口时按当前光照加载，详见[特写渲染说明](artwork.md#船尾特写)。
 
 ## 全站场景与首页头图
 
@@ -77,7 +80,7 @@ npm run check
 
 ## 发布状态
 
-当前分支的 `.github/workflows/check.yml` 只检查和上传 GitHub 构建产物，不访问云端存储。已有生产分支的旧部署仍然有效，推送前请确认目标分支所使用的工作流。
+当前分支的 `.github/workflows/check.yml` 对推送与拉取请求运行完整构建和本地 Pages 路由测试。每次保留两个为期 7 天的构建产物，`blog-<SHA>` 为正式版，`pages-<SHA>` 为带有 noindex 响应头的 Cloudflare 镜像。此工作流不使用 OSS 凭据。切换分支时注意旧版 `master` 上的部署工作流仍然有效。
 
 恢复自动部署前，先确认博客独占的桶、可用备份和上一版静态产物。使用已审查的修复版 `aliyun-oss-website-action` 提交 SHA，禁用旧版浮动镜像 `:v1`。用 HTTPS 端点，部署目录设为 `.vitepress/dist`，将生产发布串行化。先在隔离的测试桶演练清单异常、上传失败、非本站对象保留和回滚，确认后再开放生产发布。
 
@@ -96,12 +99,16 @@ npm run pages:check
 
 ### 更新公开预览
 
-[预览站](https://sola-sleepwalker.pages.dev/) 使用独立的 [Direct Upload](https://developers.cloudflare.com/pages/get-started/direct-upload/) 项目 `sola-sleepwalker`。首次上线采用手动上传，没有接入 Git 自动发布。项目的发布分支为 `main`，该参数不会修改本地 Git 分支。登录 Cloudflare 并确认要更新公开预览后执行以下命令。
+[预览站](https://blog.nicelittle.app/) 使用独立的 [Direct Upload](https://developers.cloudflare.com/pages/get-started/direct-upload/) 项目 `sola-sleepwalker`。项目的发布分支为 `main`，该参数不会修改本地 Git 分支。登录 Cloudflare 并确认要更新公开预览后执行以下命令。
 
 ```sh
 npm run pages:build
 npx --yes wrangler@4.177.0 pages deploy .vitepress/pages-mirror --project-name sola-sleepwalker --branch main
 ```
+
+**可选的 GitHub Actions 发布**。工作流默认跳过上传。启用时先在仓库的 Actions Secrets 中配置专用的 `CLOUDFLARE_API_TOKEN`，再把账号 ID 写入 Actions Variables 的 `CLOUDFLARE_ACCOUNT_ID`。带有该工作流的 `feat/sleepwalker-vitepress` 分支推送到 Pages 的 `preview`，合并本工作流后的 `master` 推送到 Pages 的 `main`。仅上传通过检查的镜像产物。拉取请求和其他分支不上传。删除账号变量即可关闭后续上传。
+
+**回退 Cloudflare 镜像**。在 Pages 部署历史中选择此前已验证的生产部署回退。也可以在独立工作目录检出基线 `d6017ab`，执行 `npm ci`、`npm run pages:build`，复核产物后按上方命令上传。保留了完整的 VuePress 历史，迁移前最后一个提交是 `8b0d297`。
 
 ### 切换正式域名
 

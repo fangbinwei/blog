@@ -21,18 +21,22 @@ TYPES = {
     ".png": "image/png",
     ".webp": "image/webp",
     ".svg": "image/svg+xml",
+    ".mp3": "audio/mpeg",
     ".woff2": "font/woff2",
     ".ico": "image/x-icon",
 }
+# Publish entry points only after every asset, including the audio, is readable.
 REQUIRED = {
     "index.html",
     "404.html",
     "guide/index.html",
+    "listen/index.html",
     "hashmap.json",
     "feed.xml",
     "sitemap.xml",
     "robots.txt",
 }
+REQUIRED_ASSETS = {"music/coastal-dusk.mp3"}
 
 
 @dataclass(frozen=True)
@@ -63,7 +67,7 @@ def read_build(root, legacy):
         if path.suffix not in TYPES or any(p.startswith(".") for p in Path(key).parts):
             raise RuntimeError(f"Unexpected build file: {key}")
         files[key] = make_blob(key, path.read_bytes())
-    missing = (REQUIRED | legacy.keys()) - files.keys()
+    missing = (REQUIRED | REQUIRED_ASSETS | legacy.keys()) - files.keys()
     if (
         missing
         or not files.get("index.html")

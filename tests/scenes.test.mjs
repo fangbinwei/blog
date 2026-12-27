@@ -46,7 +46,7 @@ test('panoramas, WebGL and inner-page landscapes share assets and sun positions'
   }
 })
 
-function boot(search, storage, time = Date.now()) {
+function boot(search, storage, time = Date.now(), pathname = '/') {
   const root = {
     dataset: {},
     classList: {
@@ -62,12 +62,26 @@ function boot(search, storage, time = Date.now()) {
         super(value)
       }
     },
-    location: { search },
+    location: { search, pathname },
     localStorage: storage,
     document: { documentElement: root }
   })
   return root
 }
+
+test('listening scenes can be shared without replacing or renewing a home selection', () => {
+  const now = Date.now()
+  const saved = JSON.stringify({ id: 'summit', hours: 6, until: now + 60000 })
+  const writes = []
+  const storage = {
+    getItem: (k) => (k === sceneKey ? saved : null),
+    setItem: (k) => writes.push(k)
+  }
+  assert.equal(boot('', storage, now, '/listen/').dataset.scene, 'headland')
+  assert.equal(boot('?scene=rail', storage, now, '/listen/').dataset.scene, 'rail')
+  assert.equal(boot('', storage, now).dataset.scene, 'summit')
+  assert.deepEqual(writes, [])
+})
 
 test('random choices last a full interval and never immediately repeat', () => {
   const choose = (saved, time) => resolveScene(sceneIds, intervals, saved, null, time, () => 0)

@@ -45,7 +45,8 @@ date: "2026-12-27"
 
 ## 全站场景与首页头图
 
-- 页眉的手写 S 取自 [mark.svg](content/public/mark.svg) 的 `#sola`。浏览器标签页使用同一文件中单独绘制的小尺寸版本。更新图标时同步递增 `.vitepress/theme/site.js` 的版本号。完整的 `sola` 签名在 `Home.vue` 中，图标和 Blender 对比页在构建时复用这份签名。
+- 页眉的手写 S 取自 [mark.svg](content/public/mark.svg) 的 `#sola`。浏览器标签页使用同一文件中单独绘制的小尺寸版本。更新图标时同步递增 `.vitepress/theme/site.js` 的版本号。首页与试听页共用 [Signature.vue](.vitepress/theme/Signature.vue) 中的 `sola` 签名，图标和 Blender 对比页在构建时复用这份签名。
+- 页眉的音符通往[《潮汐之间》试听页](https://blog.solaz.top/listen/)。这段 72 秒的原创纯音乐用 Sound 生成。点播放才加载 MP3，离开试听页即暂停。可分享 `/listen/?scene=rail` 等链接，试听时换景不改首页轮换。音频位于 `content/public/music/`，波形来自解码后 768 段均方根振幅，按最高值归一化至 0–100，存放在 `.vitepress/theme/coastal-dusk.json`。验证音频拖动请用 `npm run build` 和 `npm run preview`，本地 Wrangler 预览服务会忽略字节范围请求。
 - 《雪岭行者》《海角灯塔》和《云上航行》采用 Blender 渲染，《海岸列车》保留手绘原画。另两张候选稿各自的日夜版本保存在 `design/studies/`，仅用于对比。
 - 页面共用根元素上的 `data-scene` 和 `.dark`。`atmosphere.css` 管理配色、首页渐变和内页取景，`Cover.vue` 绘制文章插画，`BridgeArt.vue` 复用当前头图，`Horizon.vue` 绘制四种页尾剪影。内页页眉和侧栏只用静态风景。灯塔手记的插图进入视口后才加载 WebGL，缺少 WebGL 2 时使用 CSS 叠图。
 

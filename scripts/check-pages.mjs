@@ -15,6 +15,7 @@ async function request(path, status = 200) {
 
 for (const path of [
   '/',
+  '/listen/',
   '/guide/',
   '/feed.xml',
   '/sitemap.xml',
@@ -25,6 +26,13 @@ for (const path of [
 ]) {
   await (await request(path)).arrayBuffer()
 }
+const song = await request('/music/coastal-dusk.mp3')
+assert.match(song.headers.get('content-type'), /^audio\/mpeg\b/)
+assert.ok(
+  Buffer.from(await song.arrayBuffer()).equals(
+    await readFile(new URL('../content/public/music/coastal-dusk.mp3', import.meta.url))
+  )
+)
 // The shader addresses these sheets in pixels. Check the served WebP dimensions
 // and the propeller's alpha channel, which keeps the cloud bank visible.
 for (const [name, width, height] of [

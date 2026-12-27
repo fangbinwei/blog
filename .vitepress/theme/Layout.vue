@@ -1,8 +1,9 @@
 <script setup>
-import { ref, watch, onMounted } from 'vue'
+import { computed, ref, watch, onMounted } from 'vue'
 import { useSceneSchedule } from './useSceneSchedule'
 import { useData } from 'vitepress'
-import { Sun, Moon, Menu, X, Rss, Ghost, Star, ArrowUpRight } from '@lucide/vue'
+import { Sun, Moon, Menu, X, Rss, Ghost, Star, ArrowUpRight, Music } from '@lucide/vue'
+import SceneTabs from './SceneTabs.vue'
 import Home from './Home.vue'
 import Archive from './Archive.vue'
 import Article from './Article.vue'
@@ -21,19 +22,20 @@ watch(
   () => page.value.relativePath,
   () => (open.value = false)
 )
-const { toggleTheme, targetDark } = useSceneSchedule(isDark)
+const listening = computed(() => fm.value.layout === 'listen')
+const { toggleTheme, targetDark } = useSceneSchedule(isDark, listening)
 
 const mounted = ref(false)
 onMounted(() => (mounted.value = true))
 </script>
 <template>
   <a href="#main" class="skip">跳到内容</a>
-  <header :class="{ overlay: fm.layout === 'home' }" @keydown.esc="open = false">
+  <header :class="{ overlay: fm.layout === 'home' || listening }" @keydown.esc="open = false">
     <div class="wrap top">
       <a class="logo" href="/" aria-label="Sola，返回首页" @click="open = false">
         <svg viewBox="0 0 40 40" aria-hidden="true"><use :href="mark + '#sola'" /></svg>
       </a>
-      <nav id="links" :class="{ open }" aria-label="主导航">
+      <nav v-if="!listening" id="links" :class="{ open }" aria-label="主导航">
         <a
           v-for="[id, label, url] in nav"
           :key="id"
@@ -44,8 +46,13 @@ onMounted(() => (mounted.value = true))
         >
       </nav>
       <div class="tools">
-        <Search @show="open = false" />
+        <SceneTabs v-if="listening" />
+        <template v-else>
+          <Search @show="open = false" />
+          <a href="/listen/" aria-label="音乐试听，潮汐之间" title="试听《潮汐之间》"><Music /></a>
+        </template>
         <button
+          :id="listening ? 'sky' : undefined"
           type="button"
           :aria-label="mounted && targetDark ? '切换到浅色' : '切换到深色'"
           @click="toggleTheme"
@@ -59,6 +66,7 @@ onMounted(() => (mounted.value = true))
             /></svg
         ></a>
         <button
+          v-if="!listening"
           class="toggle"
           aria-label="导航菜单"
           :aria-expanded="open"
@@ -78,6 +86,7 @@ onMounted(() => (mounted.value = true))
       <a class="accent" href="/guide/">回到文章归档 →</a>
     </section>
     <Home v-else-if="fm.layout === 'home'" />
+    <Content v-else-if="listening" />
     <Archive v-else-if="fm.layout === 'archive'" />
     <section v-else-if="projects.length && fm.layout === 'projects'" class="wrap inner">
       <p class="eyebrow">Selected open source</p>

@@ -27,6 +27,8 @@ if (!scenes) throw new Error('Missing hero images in ' + css)
 const paths = new Set([
   '/',
   '/guide/',
+  '/listen/',
+  '/music/coastal-dusk.mp3',
   '/notes/airship.html',
   '/notes/sunset.html',
   '/FrontEnd/Javascript/ECMA/reflect_set.html',
@@ -39,6 +41,29 @@ const paths = new Set([
   app,
   ...scenes
 ])
+
+// Check a seek into the track, not just a prefix that a stale cache could serve.
+async function verifySeek(url, expected) {
+  const start = Math.floor(expected.length / 2)
+  const end = Math.min(start + 1023, expected.length - 1)
+  const response = await fetch(url, {
+    headers: { Range: `bytes=${start}-${end}`, 'Accept-Encoding': 'identity' },
+    redirect: 'manual',
+    signal: AbortSignal.timeout(20_000)
+  })
+  const body = Buffer.from(await response.arrayBuffer())
+  if (response.status === 200 && body.equals(expected)) {
+    console.warn(`${url}: CDN ignored Range. Check playback and seeking in a browser.`)
+    return
+  }
+  if (
+    response.status !== 206 ||
+    response.headers.get('content-range') !== `bytes ${start}-${end}/${expected.length}` ||
+    !body.equals(expected.subarray(start, end + 1))
+  ) {
+    throw new Error(`Invalid audio range response (HTTP ${response.status})`)
+  }
+}
 
 async function verify(path) {
   const file = path.endsWith('/') ? path + 'index.html' : path
@@ -63,12 +88,14 @@ async function verify(path) {
       if (file.endsWith('.js') && !['application/javascript', 'text/javascript'].includes(mime))
         throw new Error('JavaScript served as ' + mime)
       if (file.endsWith('.css') && mime !== 'text/css') throw new Error('CSS served as ' + mime)
+      if (file.endsWith('.mp3') && mime !== 'audio/mpeg') throw new Error('MP3 served as ' + mime)
       if (file === mark && mime !== 'image/svg+xml') throw new Error('SVG served as ' + mime)
       if (file.includes('.webp') && mime !== 'image/webp') throw new Error('WebP served as ' + mime)
       if (mirror ? !/\bnoindex\b/i.test(robots) : /\b(noindex|none)\b/i.test(robots)) {
         throw new Error('Unexpected X-Robots-Tag: ' + (robots || '(absent)'))
       }
       if (!actual.equals(expected)) throw new Error('Content differs from the built release')
+      if (file.endsWith('.mp3')) await verifySeek(url, expected)
       return
     } catch (error) {
       if (attempt === 6) throw new Error(url + ': ' + error.message, { cause: error })

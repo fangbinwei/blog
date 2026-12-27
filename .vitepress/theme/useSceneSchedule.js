@@ -4,12 +4,13 @@ import {
   intervals,
   sceneKey,
   skyKey,
+  scenePreview,
   resolveScene,
   resolveSky,
   sceneImage
 } from './scenes.mjs'
 
-export function useSceneSchedule(isDark) {
+export function useSceneSchedule(isDark, listening) {
   const scene = shallowRef({ id: sceneIds[0], hours: 0 })
   const sky = shallowRef(resolveSky('clock', new Date()))
   const switchSky = shallowRef()
@@ -86,6 +87,14 @@ export function useSceneSchedule(isDark) {
     schedule()
   }
 
+  // A shareable listening view leaves the homepage rotation and its deadline intact.
+  function previewScene(id) {
+    const url = new URL(location.href)
+    url.searchParams.set('scene', id)
+    history.replaceState(history.state, '', url)
+    refresh()
+  }
+
   function schedule(until = scene.value.until) {
     clearTimeout(timer)
     if (document.hidden) return
@@ -99,7 +108,7 @@ export function useSceneSchedule(isDark) {
     if (document.hidden) return
     applySky(read(skyKey))
     const stored = read(sceneKey)
-    const preview = new URLSearchParams(location.search).get('scene')
+    const preview = scenePreview(location)
     const next = resolveScene(sceneIds, intervals, stored, preview, Date.now())
     if (next.hours && stored !== JSON.stringify(next)) save(sceneKey, JSON.stringify(next))
 
@@ -151,6 +160,7 @@ export function useSceneSchedule(isDark) {
       options
     )
     document.addEventListener('visibilitychange', refresh, options)
+    watch(listening, refresh)
     refresh()
   })
   onUnmounted(() => {
@@ -165,6 +175,7 @@ export function useSceneSchedule(isDark) {
     preview: computed(() => scene.value.preview),
     sky,
     setAutoSky,
+    previewScene,
     choose
   })
   return { toggleTheme, targetDark: target }

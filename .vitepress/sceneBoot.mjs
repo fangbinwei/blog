@@ -1,4 +1,12 @@
-import { sceneKey, skyKey, sceneIds, intervals, resolveScene, resolveSky } from './theme/scenes.mjs'
+import {
+  sceneKey,
+  skyKey,
+  sceneIds,
+  intervals,
+  scenePreview,
+  resolveScene,
+  resolveSky
+} from './theme/scenes.mjs'
 
 // Do this before CSS requests either panorama. Storage is optional in private tabs.
 export const sceneBoot = `(() => {
@@ -14,7 +22,7 @@ export const sceneBoot = `(() => {
     try { localStorage.setItem('${skyKey}', sky.value) }
     catch { root.dataset.sessionSky = sky.value }
   }
-  const preview = new URLSearchParams(location.search).get('scene')
+  const preview = (${scenePreview})(location)
   const scene = (${resolveScene})(${JSON.stringify(sceneIds)}, ${JSON.stringify(intervals)}, stored, preview, Date.now())
   root.dataset.scene = scene.id
   if (scene.hours) {

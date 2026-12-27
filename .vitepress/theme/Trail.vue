@@ -9,6 +9,7 @@ import { createCamera } from './camera.mjs'
 import { Pause, Play } from '@lucide/vue'
 
 const { isDark } = useData()
+defineProps({ listening: Boolean })
 const switchSky = inject('switchSky')
 const canvas = ref()
 const paused = ref(false)
@@ -213,7 +214,7 @@ onUnmounted(() => dispose?.())
     <canvas ref="canvas" />
   </div>
   <div class="scene-controls">
-    <ScenePicker />
+    <ScenePicker v-if="!listening" />
     <TrailTouch v-if="touch && available && !paused" :camera="camera" :active="running" />
     <button
       v-if="available"
@@ -223,6 +224,7 @@ onUnmounted(() => dispose?.())
       @click="paused = !paused"
     >
       <Play v-if="paused" /><Pause v-else />
+      <span v-if="listening">动画</span>
     </button>
   </div>
 </template>
@@ -279,6 +281,10 @@ canvas {
 .motion {
   width: 34px;
   padding: 0;
+}
+.motion:has(span) {
+  width: auto;
+  padding: 0 11px;
 }
 .scene-controls :deep(.scenes:hover),
 .motion:hover:not(:disabled) {

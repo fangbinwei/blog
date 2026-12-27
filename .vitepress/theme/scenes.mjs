@@ -19,6 +19,11 @@ export function sceneImage(phase, id, thumbnail = false) {
 export const motionSheet = { url: '/air-motion.webp?v=96', width: 1944, height: 1728 }
 
 // The same functions run in the head before first paint and when a tab resumes.
+export function scenePreview({ search, pathname }) {
+  const id = new URLSearchParams(search).get('scene')
+  return id || (pathname === '/listen/' ? 'headland' : null)
+}
+
 // Plain IDs remain fixed choices, including those from the comparison page.
 export function resolveScene(ids, periods, stored, preview, now, random = Math.random) {
   if (ids.includes(preview)) return { id: preview, hours: 0, preview: true }

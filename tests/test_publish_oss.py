@@ -3,7 +3,7 @@ from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from scripts.publish_oss import Blob, make_blob, publish, read_build
+from scripts.publish_oss import REQUIRED, Blob, make_blob, publish, read_build
 
 
 class MemoryStore:
@@ -61,6 +61,34 @@ class PublishTests(unittest.TestCase):
         self.assertEqual(store.preflight, set(self.files))
         self.assertEqual(store.writes, [])
         self.assertEqual(store.objects, original)
+
+    def test_music_is_required_and_readable_before_the_listening_page(self):
+        audio = "music/coastal-dusk.mp3"
+        player = "listen/index.html"
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            for key in REQUIRED:
+                path = root / key
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(b'<meta content="VitePress 1.6.4">')
+            with self.assertRaisesRegex(RuntimeError, audio):
+                read_build(root, {})
+            (root / audio).parent.mkdir()
+            data = b"ID3\x03\x00\x00\x80\xff"
+            (root / audio).write_bytes(data)
+            files = read_build(root, {})
+            (root / player).unlink()
+            with self.assertRaisesRegex(RuntimeError, player):
+                read_build(root, {})
+
+        store = MemoryStore({})
+        publish(store, files, {}, apply=True)
+        self.assertEqual(store.objects[audio].body, data)
+        self.assertEqual(store.objects[audio].content_type, "audio/mpeg")
+        self.assertEqual(store.objects[audio].cache, "no-cache")
+        self.assertLess(
+            store.writes.index((audio, True)), store.writes.index((player, True))
+        )
 
     def test_unrecognized_object_blocks_the_entire_release(self):
         for legacy in ({}, self.legacy):

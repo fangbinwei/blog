@@ -16,7 +16,7 @@ export function useSceneSchedule(isDark, listening) {
   const switchSky = shallowRef()
   const memory = new Map()
   const target = ref(false)
-  let timer, events, pending
+  let timer, events, pending, pendingSky
   function read(key) {
     if (memory.has(key)) return memory.get(key)
     try {
@@ -37,7 +37,22 @@ export function useSceneSchedule(isDark, listening) {
   function setSky(night, manual = false) {
     if (night === target.value) return
     target.value = night
+    pendingSky = null
     if (switchSky.value?.(night)) return
+    // A static panorama has no WebGL crossfade to cover a slow image request.
+    // Hold the whole view (including contrast and navigation) until it is ready.
+    if (listening.value && night !== isDark.value) {
+      const image = new Image()
+      pendingSky = image
+      image.src = sceneImage(night ? 'night' : 'day', scene.value.id)
+      const finish = () => {
+        if (pendingSky !== image) return
+        pendingSky = null
+        isDark.value = night
+      }
+      image.decode().then(finish, finish)
+      return
+    }
     const change = () => {
       isDark.value = night
     }
@@ -60,7 +75,8 @@ export function useSceneSchedule(isDark, listening) {
   function toggleTheme() {
     const mode = target.value ? 'light' : 'dark'
     applySky(sky.value.auto ? mode : 'fixed-' + mode, true)
-    schedule()
+    if (pending && listening.value) refresh()
+    else schedule()
   }
 
   function setAutoSky(enabled) {
@@ -69,6 +85,11 @@ export function useSceneSchedule(isDark, listening) {
   }
 
   function apply(next) {
+    // A different scene can finish decoding in the requested light first.
+    if (pendingSky && (next.id !== scene.value.id || !listening.value)) {
+      pendingSky = null
+      isDark.value = target.value
+    }
     document.documentElement.dataset.scene = next.id
     scene.value = next
   }
@@ -167,6 +188,7 @@ export function useSceneSchedule(isDark, listening) {
     events?.abort()
     clearTimeout(timer)
     pending = null
+    pendingSky = null
   })
   provide('switchSky', switchSky)
   provide('sceneSchedule', {

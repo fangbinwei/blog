@@ -48,7 +48,7 @@ for (const [name, width, height] of [
 }
 // The mark comparison is self-contained, including the production signature and all eight skies.
 const marks = parseHTML(await (await request('/marks/')).text()).document
-for (const id of ['swallow', 'flight', 'cap', 'crescent'])
+for (const id of ['fold', 'turn', 'swallow', 'flight', 'cap', 'crescent'])
   assert.ok(marks.querySelector('defs #' + id + ' path'), id)
 assert.ok(marks.querySelector('.sign svg path'))
 const skies = JSON.parse(marks.querySelector('#landscapes').textContent)

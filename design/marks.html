@@ -184,8 +184,7 @@
         letter-spacing: -0.5px;
         margin: 0;
       }
-      .titles,
-      footer {
+      .titles {
         display: flex;
         align-items: baseline;
         justify-content: space-between;
@@ -196,11 +195,15 @@
         color: var(--quiet);
         font-size: 14px;
       }
+      footer {
+        float: right;
+        padding: 10px 0;
+      }
       #choices {
         display: grid;
-        grid-template-columns: repeat(4, 1fr);
+        grid-template-columns: repeat(6, 1fr);
         margin: 24px 0 21px;
-        gap: 20px;
+        gap: 14px;
       }
       .option {
         display: flex;
@@ -229,6 +232,27 @@
       .option > svg {
         width: 76px;
         height: 76px;
+        overflow: visible;
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .option[value='fold'][aria-pressed='true'] > svg > path:last-child {
+          transform-origin: 17px 18px;
+          animation: peel 760ms cubic-bezier(0.37, 0, 0.22, 1) both;
+        }
+        @keyframes peel {
+          48% {
+            transform: translate(2px, -2.8px) rotate(-9deg);
+          }
+        }
+        .option[value='turn'][aria-pressed='true'] mask path {
+          stroke-dasharray: 1 2;
+          animation: trace 820ms ease-in-out both;
+        }
+        @keyframes trace {
+          from {
+            stroke-dashoffset: 0.94;
+          }
+        }
       }
       .name {
         font-weight: 550;
@@ -240,9 +264,67 @@
         width: 16px;
         height: 16px;
       }
-      footer a {
+      footer a,
+      details a {
         color: var(--type);
         text-underline-offset: 4px;
+      }
+      summary {
+        font-size: 14px;
+        cursor: pointer;
+        width: fit-content;
+        padding: 10px 0;
+        color: var(--type);
+      }
+      summary::marker {
+        color: var(--accent);
+      }
+      .study {
+        display: flex;
+        align-items: center;
+        gap: 28px;
+        margin-top: 12px;
+        padding: 22px;
+        border: 1px solid var(--rule);
+      }
+      .grid {
+        position: relative;
+        width: 144px;
+        flex: none;
+      }
+      .grid svg {
+        width: 100%;
+        height: auto;
+      }
+      .grid::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background:
+          linear-gradient(90deg, var(--quiet) 1px, transparent 1px) 0 0 / 6.25% 100%,
+          linear-gradient(var(--quiet) 1px, transparent 1px) 0 0 / 100% 6.25%;
+        box-shadow: 1px 1px var(--quiet);
+        opacity: 0.26;
+      }
+      .study p {
+        margin: 6px 0 12px;
+        line-height: 1.7;
+      }
+      .study a {
+        font-size: 14px;
+      }
+      .study strong {
+        color: var(--accent);
+        font-weight: 600;
+      }
+      @media (max-width: 960px) {
+        #choices {
+          grid-template-columns: repeat(3, 1fr);
+        }
+        .option {
+          gap: 12px;
+          padding: 20px 0 14px;
+        }
       }
       @media (max-width: 850px) {
         .wrap {
@@ -286,15 +368,16 @@
           margin: 15px 0;
         }
         .option {
-          gap: 14px;
-          padding: 24px 0 13px;
+          gap: 10px;
+          padding: 16px 0 12px;
         }
         .option > svg {
           width: 57px;
           height: 57px;
         }
         .titles span,
-        footer {
+        footer,
+        summary {
           font-size: 12px;
         }
         h1 {
@@ -304,12 +387,24 @@
           font-size: 14px;
         }
       }
-      @media (max-width: 630px) {
+      @media (max-width: 540px) {
         #choices {
           grid-template-columns: repeat(2, 1fr);
         }
         .titles {
           align-items: center;
+        }
+        .option > svg {
+          width: 48px;
+          height: 48px;
+        }
+        .study {
+          padding: 14px;
+          gap: 14px;
+          font-size: 14px;
+        }
+        .grid {
+          width: 96px;
         }
       }
       @media (max-width: 370px) {
@@ -328,12 +423,6 @@
         .name {
           font-size: 14px;
         }
-        footer {
-          align-items: center;
-        }
-        footer span {
-          max-width: 190px;
-        }
       }
     </style>
   </head>
@@ -341,6 +430,19 @@
     <svg width="0" height="0" style="position: absolute" aria-hidden="true">
       <defs>
         <!--swallow-->
+        <g id="fold" fill="currentColor">
+          <path
+            d="M3 10Q3 3 10 3H19C17.8 5.8 9 10.8 9 19C9 27.4 17.1 33.4 25.7 29.4Q21.5 28.1 19 23.1Q22.6 24.3 26.4 24L37.5 23V30Q37.5 37 30 37H10Q3 37 3 30Z"
+          />
+          <path
+            d="M17 13C18.5 9.4 23.8 6.4 25.5 2.4Q30.4 11.7 39 17.8L24 19C17.5 19.5 15.4 17.1 17 13Z"
+          />
+        </g>
+        <g id="turn" fill="currentColor">
+          <path
+            d="M2 15Q2.7 9.7 10.4 8L22 6.6C43.2 3 43.6 30.4 23.4 32.9Q16.4 33.8 9 31C8 30.6 8.3 29.7 9.4 29.5C24.3 28.1 32.5 20.7 29.2 15.8Q27 12.6 22.4 13Z"
+          />
+        </g>
         <g id="flight" fill="currentColor">
           <path
             d="M0 10Q3.8 8.8 5.7 10.1L9.5 13.1 16.8 11.9 10 3.4Q13.5 1.9 15.7 3.3L25.2 10.5 30.9 9.4C36.3 8.6 39.4 11.6 39.4 13C39.4 14.9 33.9 16 26.4 17.2L15.1 25.5Q13 27 9.2 26.2L16 18.9Q8.4 20 4.2 18Z"
@@ -386,13 +488,25 @@
     <main class="wrap">
       <div class="titles">
         <h1>图标对比</h1>
-        <span>点选预览页头和标签页</span>
+        <span>点选预览 · 小图为 16 像素</span>
       </div>
       <div id="choices" role="group" aria-label="图标方案"></div>
       <footer>
-        <span>名称旁为 16 像素原尺寸预览</span
-        ><a href="./" download="Sleepwalker.html">下载对比页 ↓</a>
+        <a href="./" download="Sleepwalker.html">下载对比页 ↓</a>
       </footer>
+      <details>
+        <summary>拆开看看</summary>
+        <div class="study">
+          <div class="grid">
+            <svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><use href="#swallow" /></svg>
+          </div>
+          <div aria-live="polite">
+            <strong></strong>
+            <p></p>
+            <a>下载 SVG ↓</a>
+          </div>
+        </div>
+      </details>
     </main>
     <!--license-->
     <!--landscapes-->
@@ -411,18 +525,28 @@
       }
       const scenes = JSON.parse(document.getElementById('landscapes').textContent)
       const marks = {
-        swallow: '飞燕',
-        flight: '低空经过',
-        cap: '鳄鱼帽檐',
-        crescent: '月牙 · 原版'
+        fold: ['掀开的一角', '纸角下留了两格空隙，再往里一弯，露出原版的月牙。'],
+        turn: ['回头的一笔', '落笔向右，折回来时渐渐收细，在半途停住。'],
+        swallow: ['飞燕', '顺着两翼之间的留白，可以读出 sola 的首字母。燕子上方的圆点随昼夜换色。'],
+        flight: ['低空经过', '机翼离山脊只差两格。试着遮住山脊，看看飞机还飞得有多低。'],
+        cap: ['鳄鱼帽檐', '圆帽顶向右伸出一截帽檐。下沿多留了一颗小牙，帽子就有了表情。'],
+        crescent: ['月牙 · 原版', '在圆盘右上方挖去一块弧形，月牙的缺口刚好容得下一颗星。']
       }
       const $ = (s) => document.querySelector(s)
-      let selected = 'swallow'
+      function fromLink() {
+        const id = location.hash.slice(1)
+        return Object.hasOwn(marks, id) ? id : 'swallow'
+      }
+      let selected = fromLink()
       const icon = (id) =>
         '<svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><use href="#' + id + '"/></svg>'
       function choose(id) {
         selected = id
         $('.brand use').setAttribute('href', '#' + id)
+        $('.grid use').setAttribute('href', '#' + id)
+        const [name, note] = marks[id]
+        $('.study strong').textContent = name + ' · 16 × 16'
+        $('.study p').textContent = note
         for (const b of $('#choices').children)
           b.setAttribute('aria-pressed', String(b.value === id))
         const css = getComputedStyle(document.body)
@@ -437,15 +561,33 @@
           $('#' + id).outerHTML +
           '</svg>'
         $('link[rel=icon]').href = 'data:image/svg+xml,' + encodeURIComponent(svg)
+        $('.study a').href = $('link[rel=icon]').href
+        $('.study a').download =
+          'Sleepwalker-' + id + (document.body.classList.contains('night') ? '-night' : '') + '.svg'
       }
-      for (const [id, name] of Object.entries(marks)) {
+      for (const [id, [name]] of Object.entries(marks)) {
         const b = document.createElement('button')
         b.className = 'option'
         b.value = id
         b.innerHTML = icon(id) + '<span class="name">' + icon(id) + name + '</span>'
-        b.onclick = () => choose(id)
+        // Only animate the large sample. Keep the header, 16 px proof and exported SVG still.
+        if (id === 'fold') b.querySelector('svg').innerHTML = $('#fold').innerHTML
+        if (id === 'turn') {
+          const sample = b.querySelector('svg')
+          sample.innerHTML =
+            '<mask id="nib"><rect width="40" height="40" fill="#333"/><path d="M1 12Q12 10.8 23 9.8C40 8.5 37 30.4 21 30.4H8" fill="none" stroke="white" stroke-width="12" stroke-linecap="round" pathLength="1"/></mask>' +
+            $('#turn').innerHTML
+          sample.lastElementChild.setAttribute('mask', 'url(#nib)')
+        }
+        b.onclick = () => {
+          if (id === selected)
+            for (const animation of b.getAnimations({ subtree: true })) animation.currentTime = 0
+          choose(id)
+          if (location.protocol !== 'file:') history.replaceState(null, '', '#' + id)
+        }
         $('#choices').append(b)
       }
+      window.addEventListener('hashchange', () => choose(fromLink()))
       const select = $('select')
       for (const scene of scenes) select.add(new Option(scene.title, scene.id))
       select.value = 'rail'

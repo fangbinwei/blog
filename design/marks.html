@@ -394,8 +394,21 @@
         ><a href="./" download="Sleepwalker.html">下载对比页 ↓</a>
       </footer>
     </main>
+    <!--license-->
     <!--landscapes-->
     <script>
+      // Capture the uninitialized page once, before creating the buttons or inserting a scene.
+      // Exclude analytics injected by the CDN from the portable copy.
+      const download = document.querySelector('footer a')
+      if (location.protocol === 'file:') download.hidden = true
+      else {
+        const copy = document.documentElement.cloneNode(true)
+        copy.querySelectorAll('script[src]').forEach((el) => el.remove())
+        const file = new Blob(['<!doctype html>\n', copy.outerHTML], {
+          type: 'text/html;charset=utf-8'
+        })
+        download.href = URL.createObjectURL(file)
+      }
       const scenes = JSON.parse(document.getElementById('landscapes').textContent)
       const marks = {
         swallow: '飞燕',
@@ -467,10 +480,7 @@
         document.body.classList.toggle('night')
         paint()
       }
-      if (location.protocol === 'file:') $('footer a').hidden = true
-      else $('footer a').href = location.pathname
       paint()
     </script>
-    <!--license-->
   </body>
 </html>

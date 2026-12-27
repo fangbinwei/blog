@@ -11,8 +11,7 @@ import BridgeArt from './BridgeArt.vue'
   <section class="hero">
     <Trail />
     <div class="wrap">
-      <h1>Sleepwalker’s Blog<span>.</span></h1>
-      <p class="intro">你好，我是 Sola。</p>
+      <h1 class="intro">你好，我是 Sola。</h1>
       <div class="actions">
         <a href="/guide/" class="primary">浏览文章 <ArrowRight /></a>
         <a href="#apps"><Blocks /> 我的小应用</a>

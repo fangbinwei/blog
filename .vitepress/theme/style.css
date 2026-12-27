@@ -265,12 +265,6 @@ footer a,
   --day-art: url('/day-headland.webp?v=2');
   --night-art: url('/night-headland.webp?v=2');
 }
-:root:not(.dark) .hero h1 span {
-  color: #db820f;
-}
-:root:not(.dark) .hero .intro {
-  color: #26445b;
-}
 :root:not(.dark) .actions a:not(.primary) {
   color: #102d46;
   background: #ffffff87;
@@ -314,26 +308,15 @@ footer a,
   justify-content: center;
   align-items: flex-start;
 }
-.hero h1 {
-  font:
-    500 clamp(46px, 4.55vw, 73px)/1.16 'Lora Variable',
-    Georgia,
-    serif;
-  letter-spacing: -0.055em;
-}
-.hero h1 span {
-  color: var(--gold);
-}
 .hero .intro {
-  font-size: clamp(16px, 1.24vw, 19px);
-  letter-spacing: 0.035em;
-  line-height: 1.95;
-  margin-top: 21px;
-  color: #d8e1f6;
+  font-family: 'Lora Variable', 'Songti SC', 'Noto Serif CJK SC', serif;
+  font-weight: 500;
+  font-size: clamp(30px, 2.75vw, 42px);
+  line-height: 1.4;
 }
 .actions {
   gap: 15px;
-  margin-top: 31px;
+  margin-top: 26px;
 }
 .actions a {
   height: 45px;
@@ -589,9 +572,6 @@ dialog::backdrop {
   :root {
     --hero-height: 395px;
   }
-  .hero .intro {
-    font-size: 15px;
-  }
 }
 @media (max-width: 720px) {
   .top {
@@ -648,14 +628,8 @@ dialog::backdrop {
     padding-top: 104px;
     justify-content: start;
   }
-  .hero h1 {
-    font-size: clamp(32px, 9.25vw, 49px);
-  }
   .hero .intro {
-    font-size: 15px;
-    margin-top: 15px;
-    line-height: 1.8;
-    letter-spacing: 0;
+    font-size: clamp(25px, 6.9vw, 30px);
   }
   .actions {
     gap: 12px;
@@ -719,12 +693,6 @@ dialog::backdrop {
   :root {
     --hero-height: 490px;
   }
-  .hero .wrap {
-    padding-top: 98px;
-  }
-  .hero .intro {
-    font-size: 14px;
-  }
   .credits {
     font-size: 12px;
   }
@@ -732,9 +700,6 @@ dialog::backdrop {
 @media (max-width: 365px) {
   .tools {
     gap: 3px;
-  }
-  .hero .intro {
-    font-size: 13px;
   }
   .logo {
     font-size: 17px;

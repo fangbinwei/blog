@@ -48,7 +48,8 @@ for (const { id } of scenes) {
 }
 assert.ok(home.querySelector('button.scenes'))
 assert.ok(home.querySelector('.panorama[aria-hidden=true] canvas'))
-assert.equal(home.querySelector('.hero .intro')?.textContent, '你好，我是 Sola。')
+assert.equal(home.querySelectorAll('h1').length, 1)
+assert.equal(home.querySelector('.hero h1.intro')?.textContent, '你好，我是 Sola。')
 assert.ok(!home.querySelector('.intro :is(button, a, dialog), #about-title'))
 assert.deepEqual(
   [...home.querySelectorAll('#apps .app-card')].map((a) => a.getAttribute('href')),

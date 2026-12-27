@@ -12,7 +12,7 @@ export function listPosts(pages) {
         Number.isNaN(Date.parse(date))
       )
         throw Error('Missing article metadata: ' + url)
-      return { title, description, date, category, url }
+      return { title, description, date, category, url, ...(f.scene && { scene: f.scene }) }
     })
     .sort((a, b) => b.date.localeCompare(a.date) || a.url.localeCompare(b.url))
 }

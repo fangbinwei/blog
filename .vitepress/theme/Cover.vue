@@ -1,9 +1,10 @@
 <script setup>
 import { useId, computed } from 'vue'
 
-const props = defineProps({ category: String, url: String })
+const props = defineProps({ category: String, url: String, scene: String })
 const id = useId()
 const motif = computed(() => {
+  if (props.scene === 'air') return 'air'
   if (props.category === '算法') return 'stars'
   if (props.category === 'JavaScript') return 'reflection'
   if (props.url.endsWith('/mixin-extend.html')) return 'ridges'
@@ -46,7 +47,53 @@ const motif = computed(() => {
         :r="i % 2 === 0 ? 1 : 0.65"
       />
     </g>
-    <g v-if="motif === 'stars'">
+    <g v-if="motif === 'air'">
+      <circle cx="31" cy="40" r="12" fill="var(--glow)" />
+      <path
+        d="M0 87q9-13 22-9 8-15 30-9 9 4 11 14 2-9 21-5t14 17H0Z"
+        fill="var(--glow)"
+        opacity=".35"
+      />
+      <path
+        d="M0 103q16-19 35-11 13-4 21 9 18-5 29 1 6-18 26-9 7-15 20-9 10-21 28-14 10-8 21-9v61H0Z"
+        opacity=".28"
+      />
+      <path
+        d="M0 109q16-11 30-5 9-11 32-1 6 4 7 8 7-5 21 0 4-8 16-4 10-13 21-6 7-15 25-8 6-11 28-9v36H0Z"
+        opacity=".55"
+      />
+      <g transform="rotate(-6 95 61)">
+        <path d="M136 42q11-18 24-9l-8 8 7 3-9 3 5 9q-17-1-19-14Z" fill="#813b33" />
+        <path
+          d="M58 43l17 39m-4-28 8 28m44-24-5 22m21-39-17 37M88 55l4 31M108 59l-2 22"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1"
+        />
+        <ellipse cx="99" cy="42" rx="46" ry="23" fill="#c3603b" />
+        <path
+          d="M70 24q-10 16 0 36Q53 42 70 24m10-3q22-5 44 2 13 15 1 38-19 7-45 2-12-21 0-42Z"
+          fill="var(--glow)"
+          opacity=".86"
+        />
+        <path
+          d="M53 42q44-14 92 0-46 13-92 0m43-23q-7 21 0 46m12-46q10 23 0 46m27-37q7 11 0 28"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1"
+          opacity=".49"
+        />
+        <path d="M63 73q25 10 60 4-5 15-25 15-21 1-35-19m23 5v-8h26l5 8" />
+        <path d="M88 73h24" stroke="var(--glow)" stroke-dasharray="4 2" stroke-width="3" />
+        <path
+          d="M118 81h10m-3-7 5 14"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+        />
+      </g>
+    </g>
+    <g v-else-if="motif === 'stars'">
       <path
         d="M32 49L61 25 86 43 119 36 144 56 86 43 67 61 32 49"
         fill="none"
@@ -171,6 +218,11 @@ const motif = computed(() => {
 }
 .stars {
   --tone: #5074a2;
+}
+.air {
+  --tone: #b98260;
+  --zenith: #80b9c8;
+  --mist: #ffdaab;
 }
 .reflection {
   --tone: #e89964;

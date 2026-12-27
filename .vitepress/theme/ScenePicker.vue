@@ -1,7 +1,8 @@
 <script setup>
 import { inject, onUnmounted, ref } from 'vue'
 import { useData } from 'vitepress'
-import { Images, Check, X, Shuffle } from '@lucide/vue'
+import { Images, Check, X, Shuffle, ArrowRight, BookOpen } from '@lucide/vue'
+import { data as posts } from './posts.data.js'
 import { scenes, intervals, sceneImage } from './scenes.mjs'
 
 const {
@@ -17,6 +18,7 @@ const picker = ref()
 const opened = ref(false)
 const pending = ref('')
 const error = ref('')
+const flightNote = posts.find((post) => post.scene === 'air')
 
 function open() {
   opened.value = true
@@ -61,7 +63,7 @@ async function load(id, hours = 0) {
   <dialog ref="picker" aria-labelledby="scene-title" @close="cancel" @click.self="picker.close()">
     <div class="gallery">
       <div class="heading">
-        <h2 id="scene-title">选择头图</h2>
+        <h2 id="scene-title" tabindex="-1" autofocus>选择场景</h2>
         <button type="button" class="shuffle" :disabled="!!pending" @click="shuffle">
           <Shuffle /> 随机一张
         </button>
@@ -87,6 +89,11 @@ async function load(id, hours = 0) {
         </button>
       </div>
       <p v-if="error" role="alert">{{ error }}</p>
+      <a v-if="flightNote" class="making" :href="flightNote.url" @click="picker.close()">
+        <BookOpen :size="16" />
+        <span>《云上航行》手记</span>{{ flightNote.title }}
+        <ArrowRight :size="15" />
+      </a>
       <div class="settings">
         <label for="rotation">
           <span
@@ -143,6 +150,7 @@ dialog {
   font-size: 19px;
   font-weight: 650;
   margin-right: auto;
+  outline: none;
 }
 .heading button:not(.shuffle) {
   display: grid;
@@ -158,6 +166,34 @@ dialog {
   font-size: 14px;
   min-height: 34px;
   color: var(--vp-c-brand-1);
+}
+.making {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0 -8px;
+  min-height: 36px;
+  color: var(--vp-c-brand-1);
+  font-size: 14px;
+  flex-wrap: wrap;
+}
+.making span {
+  flex-shrink: 0;
+  color: var(--vp-c-text-2);
+  font-size: 12px;
+}
+.making:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@media (max-width: 380px) {
+  .making {
+    font-size: 13px;
+    gap: 4px;
+  }
+  .making svg {
+    display: none;
+  }
 }
 .settings {
   display: grid;

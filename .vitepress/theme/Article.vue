@@ -48,7 +48,7 @@ onUnmounted(() => zoom?.detach())
       </div>
     </article>
     <aside>
-      <div class="vista" aria-hidden="true" />
+      <div class="vista" :data-subject="fm.scene" aria-hidden="true" />
       <div class="contents">
         <details :open="wide" v-if="page.headers.length">
           <summary>文章目录</summary>

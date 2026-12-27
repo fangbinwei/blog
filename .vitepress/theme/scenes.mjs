@@ -38,7 +38,26 @@ export function resolveScene(ids, periods, stored, preview, now, random = Math.r
   return { id, hours, until: now + duration }
 }
 
-export function nightAt(mode, hour) {
-  if (mode === 'dark' || mode === 'light') return mode === 'dark'
-  return hour < 6 || hour >= 18
+// Shared with the pre-paint script. A temporary choice is valid only for this
+// local half-day, even across midnight, a sleeping tab or a clock change.
+export function resolveSky(value, now) {
+  if (value === 'fixed-dark' || value === 'fixed-light')
+    return { night: value === 'fixed-dark', auto: false, temporary: false, until: Infinity, value }
+
+  const hour = now.getHours()
+  const night = hour < 6 || hour >= 18
+  const boundary = new Date(now)
+  boundary.setHours(hour < 6 ? 6 : hour < 18 ? 18 : 30, 0, 0, 0)
+  const until = boundary.getTime()
+  const opposite = night ? 'light' : 'dark'
+  const choice = opposite + '@' + until
+  // Bare light/dark are also the old unbounded preferences. Date them once.
+  const temporary = value === opposite || value === choice
+  return {
+    night: temporary ? !night : night,
+    auto: true,
+    temporary,
+    until,
+    value: temporary ? choice : 'clock'
+  }
 }

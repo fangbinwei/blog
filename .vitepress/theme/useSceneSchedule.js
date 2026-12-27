@@ -5,13 +5,13 @@ import {
   sceneKey,
   skyKey,
   resolveScene,
-  nightAt,
+  resolveSky,
   sceneImage
 } from './scenes.mjs'
 
 export function useSceneSchedule(isDark) {
   const scene = shallowRef({ id: sceneIds[0], hours: 0 })
-  const autoSky = ref(true)
+  const sky = shallowRef(resolveSky('clock', new Date()))
   const switchSky = shallowRef()
   const memory = new Map()
   const target = ref(false)
@@ -49,15 +49,22 @@ export function useSceneSchedule(isDark) {
     else change()
   }
 
+  function applySky(mode, manual = false) {
+    const next = resolveSky(mode, new Date())
+    if (manual || (mode && mode !== next.value)) save(skyKey, next.value)
+    sky.value = next
+    setSky(next.night, manual)
+  }
+
   function toggleTheme() {
-    autoSky.value = false
-    save(skyKey, target.value ? 'light' : 'dark')
-    setSky(!target.value, true)
+    const mode = target.value ? 'light' : 'dark'
+    applySky(sky.value.auto ? mode : 'fixed-' + mode, true)
+    schedule()
   }
 
   function setAutoSky(enabled) {
-    save(skyKey, enabled ? 'clock' : target.value ? 'dark' : 'light')
-    refresh()
+    applySky(enabled ? 'clock' : target.value ? 'fixed-dark' : 'fixed-light', true)
+    schedule()
   }
 
   function apply(next) {
@@ -82,22 +89,15 @@ export function useSceneSchedule(isDark) {
   function schedule(until = scene.value.until) {
     clearTimeout(timer)
     if (document.hidden) return
-    const now = new Date()
-    const boundary = new Date(now)
-    const hour = now.getHours()
-    boundary.setHours(hour < 6 ? 6 : hour < 18 ? 18 : 30, 0, 0, 0)
-    const next = Math.min(autoSky.value ? boundary.getTime() : Infinity, until || Infinity)
+    const next = Math.min(sky.value.until, until || Infinity)
     // Recheck the local clock after travel or a system time change.
     if (Number.isFinite(next))
-      timer = setTimeout(refresh, Math.min(60000, Math.max(1000, next - now)))
+      timer = setTimeout(refresh, Math.min(60000, Math.max(1, next - Date.now())))
   }
 
   function refresh() {
     if (document.hidden) return
-    const mode = read(skyKey)
-    autoSky.value = mode !== 'dark' && mode !== 'light'
-    const night = nightAt(mode, new Date().getHours())
-    setSky(night)
+    applySky(read(skyKey))
     const stored = read(sceneKey)
     const preview = new URLSearchParams(location.search).get('scene')
     const next = resolveScene(sceneIds, intervals, stored, preview, Date.now())
@@ -108,7 +108,7 @@ export function useSceneSchedule(isDark) {
     if (next.id !== scene.value.id && document.querySelector('.panorama')) {
       const image = new Image()
       pending = image
-      image.src = sceneImage(night ? 'night' : 'day', next.id)
+      image.src = sceneImage(sky.value.night ? 'night' : 'day', next.id)
       image
         .decode()
         .then(() => {
@@ -133,6 +133,7 @@ export function useSceneSchedule(isDark) {
   if (typeof document !== 'undefined') {
     const root = document.documentElement
     if (root.dataset.sessionScene) memory.set(sceneKey, root.dataset.sessionScene)
+    if (root.dataset.sessionSky) memory.set(skyKey, root.dataset.sessionSky)
     target.value = isDark.value = root.classList.contains('dark')
     watch(isDark, (value) => root.classList.toggle('dark', value), { flush: 'sync' })
   }
@@ -162,7 +163,7 @@ export function useSceneSchedule(isDark) {
     selected: computed(() => scene.value.id),
     rotation: computed(() => scene.value.hours),
     preview: computed(() => scene.value.preview),
-    autoSky,
+    sky,
     setAutoSky,
     choose
   })

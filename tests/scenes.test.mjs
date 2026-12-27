@@ -12,7 +12,7 @@ import {
   sceneKey,
   skyKey,
   resolveScene,
-  nightAt
+  resolveSky
 } from '../.vitepress/theme/scenes.mjs'
 
 test('the propeller and mill frames fit the shipped transparent WebP', () => {
@@ -46,7 +46,7 @@ test('panoramas, WebGL and inner-page landscapes share assets and sun positions'
   }
 })
 
-function boot(search, storage) {
+function boot(search, storage, time = Date.now()) {
   const root = {
     dataset: {},
     classList: {
@@ -57,6 +57,11 @@ function boot(search, storage) {
   }
   runInNewContext(sceneBoot, {
     URLSearchParams,
+    Date: class extends Date {
+      constructor(value = time) {
+        super(value)
+      }
+    },
     location: { search },
     localStorage: storage,
     document: { documentElement: root }
@@ -114,10 +119,59 @@ test('boot selects once, preserves fixed IDs and ignores malformed or expired se
   }
 })
 
-test('local clock and manual overrides work independently of the landscape', () => {
+const local = (day, hour, minute = 0) => new Date(2026, 11, day, hour, minute)
+
+test('only an explicit lock persists through local dawn and dusk', () => {
   for (const hour of [0, 5, 6, 12, 17, 18, 23]) {
-    assert.equal(nightAt('clock', hour), hour < 6 || hour >= 18)
-    assert.equal(nightAt('dark', hour), true)
-    assert.equal(nightAt('light', hour), false)
+    const now = local(27, hour)
+    for (const value of [null, 'clock', 'dark@bogus', 'light@Infinity', '']) {
+      const sky = resolveSky(value, now)
+      assert.equal(sky.night, hour < 6 || hour >= 18)
+      assert.ok(sky.auto && !sky.temporary)
+    }
+    for (const value of ['fixed-light', 'fixed-dark']) {
+      const sky = resolveSky(value, now)
+      assert.equal(sky.night, value === 'fixed-dark')
+      assert.ok(!sky.auto && !sky.temporary)
+      assert.equal(sky.until, Infinity)
+    }
   }
+})
+
+test('a temporary choice survives reload and midnight but never the next boundary', () => {
+  for (const [when, choice, until] of [
+    [local(27, 2), 'light', local(27, 6)],
+    [local(27, 6), 'dark', local(27, 18)],
+    [local(27, 17, 59), 'dark', local(27, 18)],
+    [local(27, 18), 'light', local(28, 6)]
+  ]) {
+    const override = resolveSky(choice, when)
+    assert.ok(override.auto && override.temporary)
+    assert.equal(override.night, choice === 'dark')
+    assert.equal(override.until, until.getTime())
+    assert.deepEqual(resolveSky(override.value, new Date(+until - 1)), override)
+    assert.equal(resolveSky(override.value, until).value, 'clock')
+    assert.equal(resolveSky(override.night ? 'light' : 'dark', when).value, 'clock')
+    const nextDay = local(28, when.getHours())
+    assert.deepEqual(resolveSky(override.value, nextDay), resolveSky('clock', nextDay))
+  }
+})
+
+test('first paint dates old preferences once and retires them after a sleeping tab wakes', () => {
+  const values = new Map([
+    [skyKey, 'light'],
+    [sceneKey, 'rail']
+  ])
+  const storage = { getItem: (k) => values.get(k), setItem: (k, v) => values.set(k, v) }
+  assert.equal(boot('', storage, local(27, 23)).dark, false)
+  const saved = values.get(skyKey)
+  assert.equal(saved, 'light@' + local(28, 6).getTime())
+  assert.equal(boot('', storage, local(28, 3)).dark, false)
+  assert.equal(values.get(skyKey), saved)
+  assert.equal(boot('', storage, local(28, 19)).dark, true)
+  assert.equal(values.get(skyKey), 'clock')
+  assert.equal(values.get(sceneKey), 'rail')
+  values.set(skyKey, 'fixed-light')
+  assert.equal(boot('', storage, local(28, 19)).dark, false)
+  assert.equal(values.get(skyKey), 'fixed-light')
 })

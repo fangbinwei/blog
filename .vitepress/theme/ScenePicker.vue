@@ -5,14 +5,7 @@ import { Images, Check, X, Shuffle, ArrowRight, BookOpen } from '@lucide/vue'
 import { data as posts } from './posts.data.js'
 import { scenes, intervals, sceneImage } from './scenes.mjs'
 
-const {
-  selected: current,
-  rotation,
-  preview,
-  autoSky,
-  setAutoSky,
-  choose
-} = inject('sceneSchedule')
+const { selected: current, rotation, preview, sky, setAutoSky, choose } = inject('sceneSchedule')
 const { isDark } = useData()
 const picker = ref()
 const opened = ref(false)
@@ -123,12 +116,19 @@ async function load(id, hours = 0) {
           </select>
         </label>
         <label for="auto-sky">
-          <span>自动切换昼夜<small>当地时间 06:00 至 18:00 为白天</small></span>
+          <span
+            >自动切换昼夜
+            <small v-if="sky.temporary">{{
+              sky.night ? '临时夜景，18:00 恢复自动' : '临时日景，06:00 恢复自动'
+            }}</small>
+            <small v-else-if="sky.auto">当地时间 06:00 至 18:00 为白天</small>
+            <small v-else>已固定{{ sky.night ? '夜景' : '日景' }}，可用页顶按钮切换</small>
+          </span>
           <input
             type="checkbox"
             role="switch"
             id="auto-sky"
-            :checked="autoSky"
+            :checked="sky.auto"
             @change="setAutoSky($event.target.checked)"
           />
         </label>

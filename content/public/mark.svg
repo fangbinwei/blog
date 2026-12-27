@@ -1,1 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><path fill="#ffce76" d="M28 3a18 18 0 1 0 9 24A16 16 0 0 1 28 3Z"/><path fill="#ffce76" d="m30 7 1.7 6.3L38 15l-6.3 1.7L30 23l-1.7-6.3L22 15l6.3-1.7Z"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">
+  <style>
+    svg { color: #102f47 }
+    @media (prefers-color-scheme: dark) {
+      svg { color: #ffcf79; --orb: #bcdcff }
+    }
+  </style>
+  <g id="swallow" fill="currentColor">
+    <circle cx="33.2" cy="5.7" r="4.25" fill="var(--orb, #aa390c)"/>
+    <path d="M.5 3.4Q17 0 25.3 12.1C18 8.6 9.1 15.8 19 19.2C27 21.8 23.9 25.4 14.7 23Q10 31 0 33.1Q7 28.7 8.4 23.2Q3.4 22.5 0 18.5Q7.45 20.75 12.45 17.1Q8.3 8.1 .5 3.4Z"/>
+    <path d="M18.5 15Q20.3 12.4 26.5 16.3Q32 11.2 36.2 15.7L40 17C35.1 17.4 33.1 21.9 28 22.7Q28.6 18.3 18.5 15Z"/>
+    <path d="M14.6 26.9Q23.5 29.9 30.6 24.6Q27.7 34.8 12 38Q21.4 32 14.6 26.9Z"/>
+  </g>
+</svg>

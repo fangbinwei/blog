@@ -2,7 +2,7 @@ import { defineConfig, createContentLoader } from 'vitepress'
 import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { listPosts } from './posts.mjs'
-import { projects } from './theme/site.js'
+import { mark, projects } from './theme/site.js'
 import { sceneBoot } from './sceneBoot.mjs'
 import legacyImages from './legacyImages.json' with { type: 'json' }
 
@@ -23,7 +23,7 @@ export default defineConfig({
   head: [
     ['script', { id: 'restore-scene' }, sceneBoot],
     ['meta', { name: 'author', content: 'Sola' }],
-    ['link', { rel: 'icon', href: '/mark.svg', type: 'image/svg+xml' }],
+    ['link', { rel: 'icon', href: mark, type: 'image/svg+xml' }],
     ['link', { rel: 'alternate', type: 'application/rss+xml', title, href: '/feed.xml' }]
   ],
   markdown: {

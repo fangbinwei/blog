@@ -46,6 +46,19 @@ for (const [name, width, height] of [
     assert.equal(bytes.readUInt16LE(28), height, path)
   }
 }
+// The mark comparison is self-contained, including the production signature and all eight skies.
+const marks = parseHTML(await (await request('/marks/')).text()).document
+for (const id of ['swallow', 'flight', 'cap', 'crescent'])
+  assert.ok(marks.querySelector('defs #' + id + ' path'), id)
+assert.ok(marks.querySelector('.sign svg path'))
+const skies = JSON.parse(marks.querySelector('#landscapes').textContent)
+assert.deepEqual(
+  skies.map((scene) => scene.id),
+  scenes.map((scene) => scene.id)
+)
+for (const scene of skies)
+  for (const phase of ['day', 'night'])
+    assert.equal(Buffer.from(scene[phase], 'base64').toString('ascii', 8, 12), 'WEBP')
 // The portable HTML must include both lighting passes and both original paintings.
 const study = await (await request('/scenes/blender/')).text()
 const { document: gallery } = parseHTML(study)

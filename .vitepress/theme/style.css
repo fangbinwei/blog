@@ -118,9 +118,14 @@ footer a,
   letter-spacing: -0.8px;
   font-weight: 750;
 }
-.logo img {
-  width: 31px;
-  height: 31px;
+.logo svg {
+  width: 34px;
+  height: 34px;
+  color: #102f47;
+}
+.dark .logo svg {
+  color: var(--gold);
+  --orb: #bcdcff;
 }
 .top nav {
   gap: 36px;
@@ -188,9 +193,6 @@ footer a,
   --nav-accent: #9b4804;
   --nav-link: #1c3e58;
   color: #102f47;
-}
-:root:not(.dark) header .logo img {
-  filter: brightness(0.77) saturate(2.6);
 }
 :root:not(.dark) header .find,
 :root:not(.dark) header .find kbd {
@@ -610,9 +612,9 @@ dialog::backdrop {
     font-size: 19px;
     gap: 7px;
   }
-  .logo img {
-    width: 27px;
-    height: 27px;
+  .logo svg {
+    width: 30px;
+    height: 30px;
   }
   :root:not(.dark) header nav {
     background: #f4fbff;

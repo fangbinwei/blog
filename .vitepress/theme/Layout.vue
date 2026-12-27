@@ -8,7 +8,7 @@ import Archive from './Archive.vue'
 import Article from './Article.vue'
 import Search from './Search.vue'
 import Horizon from './Horizon.vue'
-import { github, projects } from './site'
+import { github, mark, projects } from './site'
 const { frontmatter: fm, page, isDark } = useData()
 const open = ref(false)
 const nav = [
@@ -30,7 +30,10 @@ onMounted(() => (mounted.value = true))
   <a href="#main" class="skip">跳到内容</a>
   <header :class="{ overlay: fm.layout === 'home' }" @keydown.esc="open = false">
     <div class="wrap top">
-      <a class="logo" href="/"><img src="/mark.svg" alt="" width="32" height="32" />Sleepwalker</a>
+      <a class="logo" href="/">
+        <svg viewBox="0 0 40 40" aria-hidden="true"><use :href="mark + '#swallow'" /></svg>
+        Sleepwalker
+      </a>
       <nav id="links" :class="{ open }" aria-label="主导航">
         <a
           v-for="[id, label, url] in nav"

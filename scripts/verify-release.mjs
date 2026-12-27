@@ -15,6 +15,8 @@ const read = (path) => readFileSync(join(root, path.split('?')[0]))
 
 // Probe the same hashed bundles and versioned scene URLs that visitors request.
 const home = read('/index.html').toString()
+const mark = home.match(/href="(\/mark\.svg(?:\?v=\d+)?)"/)?.[1]
+if (!mark) throw new Error('Missing site icon in index.html')
 const css = home.match(/href="(\/assets\/style\.[\w-]+\.css)"/)?.[1]
 const app = home.match(/src="(\/assets\/app\.[\w-]+\.js)"/)?.[1]
 if (!css || !app) throw new Error('Missing VitePress stylesheet or app in index.html')
@@ -31,6 +33,8 @@ const paths = new Set([
   '/feed.xml',
   '/sitemap.xml',
   '/robots.txt',
+  ...(mirror ? ['/marks/'] : []),
+  mark,
   css,
   app,
   ...scenes
@@ -59,6 +63,7 @@ async function verify(path) {
       if (file.endsWith('.js') && !['application/javascript', 'text/javascript'].includes(mime))
         throw new Error('JavaScript served as ' + mime)
       if (file.endsWith('.css') && mime !== 'text/css') throw new Error('CSS served as ' + mime)
+      if (file === mark && mime !== 'image/svg+xml') throw new Error('SVG served as ' + mime)
       if (file.includes('.webp') && mime !== 'image/webp') throw new Error('WebP served as ' + mime)
       if (mirror ? !/\bnoindex\b/i.test(robots) : /\b(noindex|none)\b/i.test(robots)) {
         throw new Error('Unexpected X-Robots-Tag: ' + (robots || '(absent)'))

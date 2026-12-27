@@ -1,0 +1,476 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>图标对比 · Sleepwalker</title>
+    <link rel="icon" type="image/svg+xml" />
+    <style>
+      @font-face {
+        font-family: Jakarta;
+        font-weight: 200 800;
+        src: url(data:font/woff2;base64,FONT_DATA);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        --bg: #f9f9f6;
+        font-synthesis: none;
+        --type: #102f47;
+        --quiet: #566975;
+        --ink: #102f47;
+        --rule: #d3dee2;
+        --accent: #9b4804;
+        --mark: #102f47;
+        --old: #ff9900;
+        --sign: #2159b0;
+        --light: #fffbdb;
+        background: var(--bg);
+        color: var(--type);
+        margin: 0;
+        font:
+          15px/1.55 Jakarta,
+          'PingFang SC',
+          sans-serif;
+      }
+      body.night {
+        --bg: #0e192b;
+        --type: #fafbff;
+        --quiet: #adc0d6;
+        --ink: #fafbff;
+        --rule: #334054;
+        --accent: #ffcf79;
+        --mark: #ffcf79;
+        --old: #ffcf79;
+        --orb: #bcdcff;
+        --sign: #a8ceff;
+        --light: #e6f2ff;
+        color-scheme: dark;
+      }
+      button,
+      select,
+      a {
+        font: inherit;
+        cursor: pointer;
+        color: inherit;
+        touch-action: manipulation;
+      }
+      button,
+      select {
+        border: none;
+        background: none;
+        padding: 0;
+      }
+      button:focus-visible,
+      select:focus-visible,
+      a:focus-visible {
+        outline: 3px solid #5293eb;
+        outline-offset: 4px;
+      }
+      svg {
+        display: block;
+      }
+      .wrap {
+        margin: auto;
+        width: min(1160px, 87%);
+      }
+      header {
+        position: relative;
+        isolation: isolate;
+        overflow: hidden;
+        height: clamp(330px, 32vw, 535px);
+        color: var(--ink);
+        background: var(--sky);
+      }
+      .panorama {
+        position: absolute;
+        z-index: -1;
+        inset: 0;
+        background: center / cover no-repeat;
+      }
+      .panorama:after {
+        content: '';
+        position: absolute;
+        left: var(--x);
+        top: var(--y);
+        width: clamp(18px, 2.1vw, 40px);
+        aspect-ratio: 1;
+        background: var(--light);
+        border-radius: 50%;
+        box-shadow: 0 0 22px var(--light);
+        transform: translate(-50%, -50%);
+      }
+      header[data-scene='summit'] .panorama,
+      header[data-scene='headland'] .panorama {
+        mask-image: linear-gradient(90deg, #0003 10%, #000 57%);
+      }
+      header .wrap {
+        display: flex;
+        align-items: center;
+        gap: 27px;
+        height: 84px;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        font-size: 22px;
+        font-weight: 750;
+        letter-spacing: -0.8px;
+        margin-right: auto;
+      }
+      .mark {
+        color: var(--mark);
+        width: 34px;
+        height: 34px;
+        fill: currentColor;
+      }
+      .select {
+        display: flex;
+        align-items: center;
+        position: relative;
+      }
+      select {
+        appearance: none;
+        padding: 10px 22px 10px 4px;
+        font-weight: 550;
+      }
+      .select:after {
+        content: '';
+        width: 6px;
+        height: 6px;
+        transform: rotate(45deg);
+        border: solid currentColor;
+        border-width: 0 1.5px 1.5px 0;
+        position: absolute;
+        right: 6px;
+        top: 42%;
+        pointer-events: none;
+      }
+      #sky {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 0 10px 6px;
+        font-weight: 550;
+      }
+      #sky svg {
+        width: 20px;
+        height: 20px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.75;
+        stroke-linecap: round;
+      }
+      .night #sky .moon,
+      body:not(.night) #sky .sun {
+        display: none;
+      }
+      .sign {
+        position: absolute;
+        top: 51%;
+        transform: translateY(-50%);
+        width: clamp(156px, 14vw, 224px);
+        color: var(--sign);
+      }
+      main {
+        padding: clamp(26px, 3vw, 55px) 0;
+      }
+      h1 {
+        font-weight: 650;
+        font-size: 23px;
+        letter-spacing: -0.5px;
+        margin: 0;
+      }
+      .titles,
+      footer {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      .titles span,
+      footer {
+        color: var(--quiet);
+        font-size: 14px;
+      }
+      #choices {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        margin: 24px 0 21px;
+        gap: 20px;
+      }
+      .option {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 22px;
+        border-block: 1px solid var(--rule);
+        position: relative;
+        padding: 32px 0 19px;
+      }
+      .option:hover {
+        background: color-mix(in srgb, var(--type) 3%, transparent);
+      }
+      .option[aria-pressed='true'] {
+        border-color: var(--accent);
+        background: color-mix(in srgb, var(--accent) 5%, transparent);
+      }
+      .option[aria-pressed='true']:after {
+        content: '✓';
+        position: absolute;
+        right: 12px;
+        top: 7px;
+        font-size: 17px;
+        color: var(--accent);
+      }
+      .option > svg {
+        width: 76px;
+        height: 76px;
+      }
+      .name {
+        font-weight: 550;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .name svg {
+        width: 16px;
+        height: 16px;
+      }
+      footer a {
+        color: var(--type);
+        text-underline-offset: 4px;
+      }
+      @media (max-width: 850px) {
+        .wrap {
+          width: 90%;
+        }
+        header .wrap {
+          height: 66px;
+          gap: 13px;
+        }
+        .brand {
+          font-size: 19px;
+          gap: 7px;
+        }
+        .brand svg {
+          width: 30px;
+          height: 30px;
+        }
+        #sky span {
+          display: none;
+        }
+        #sky {
+          padding-inline: 6px;
+        }
+        header {
+          height: clamp(305px, 54vw, 380px);
+        }
+        .panorama {
+          width: max(100%, 770px);
+          aspect-ratio: 3;
+          inset: auto auto 0 var(--h);
+          transform: translateX(calc(-1 * var(--h)));
+          mask-image: linear-gradient(transparent, #000 42%) !important;
+          background-size: 100% 100%;
+        }
+        .sign {
+          width: 126px;
+          top: 34%;
+        }
+        #choices {
+          gap: 10px;
+          margin: 15px 0;
+        }
+        .option {
+          gap: 14px;
+          padding: 24px 0 13px;
+        }
+        .option > svg {
+          width: 57px;
+          height: 57px;
+        }
+        .titles span,
+        footer {
+          font-size: 12px;
+        }
+        h1 {
+          font-size: 20px;
+        }
+        select {
+          font-size: 14px;
+        }
+      }
+      @media (max-width: 630px) {
+        #choices {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .titles {
+          align-items: center;
+        }
+      }
+      @media (max-width: 370px) {
+        header .wrap {
+          gap: 6px;
+        }
+        .brand {
+          font-size: 17px;
+        }
+        header[data-scene='air'] .panorama {
+          width: 704px;
+        }
+        header[data-scene='air'] .sign {
+          width: 112px;
+        }
+        .name {
+          font-size: 14px;
+        }
+        footer {
+          align-items: center;
+        }
+        footer span {
+          max-width: 190px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <defs>
+        <!--swallow-->
+        <g id="flight" fill="currentColor">
+          <path
+            d="M0 10Q3.8 8.8 5.7 10.1L9.5 13.1 16.8 11.9 10 3.4Q13.5 1.9 15.7 3.3L25.2 10.5 30.9 9.4C36.3 8.6 39.4 11.6 39.4 13C39.4 14.9 33.9 16 26.4 17.2L15.1 25.5Q13 27 9.2 26.2L16 18.9Q8.4 20 4.2 18Z"
+          />
+          <path
+            d="M0 37Q8 34.6 14.5 30.7L18.1 32Q21.3 30 26.5 23.8Q31.7 30.8 40 37Q19 34.6 0 37Z"
+          />
+        </g>
+        <g id="cap" fill="currentColor">
+          <path
+            fill-rule="evenodd"
+            d="M1.2 26C1.2 16 5 10.9 11.4 9.5C10.8 6.1 17.5 5.8 17.6 9.1C23.7 9.7 26.8 13.3 27.4 18.8L31.9 18.6C35.4 15.9 39 17 39 22.2Q39 25.1 35 25.5L34 25.6L32 30.5Q31.7 31.4 31.1 30.8L27.5 26C23 26 20 25 17 23Q18 26 22 27.5C16 26.7 8 28.6 2.5 27.6Q1.2 27.4 1.2 26ZM23.7 16.9a1.9 1.9 0 1 0-3.8 0a1.9 1.9 0 1 0 3.8 0Z"
+          />
+        </g>
+        <g id="crescent" fill="var(--old)">
+          <path d="M28 3a18 18 0 1 0 9 24A16 16 0 0 1 28 3Z" />
+          <path d="m30 7 1.7 6.3L38 15l-6.3 1.7L30 23l-1.7-6.3L22 15l6.3-1.7Z" />
+        </g>
+      </defs>
+    </svg>
+    <header>
+      <div class="panorama"></div>
+      <div class="wrap">
+        <div class="brand">
+          <svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><use href="#swallow" /></svg
+          >Sleepwalker
+        </div>
+        <div class="select"><select aria-label="切换风景"></select></div>
+        <button id="sky">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path class="moon" d="M20.9 13A9 9 0 1 1 11 3.1 7 7 0 0 0 20.9 13Z" />
+            <g class="sun">
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"
+              />
+            </g></svg
+          ><span></span>
+        </button>
+        <div class="sign"><!--signature--></div>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="titles">
+        <h1>图标对比</h1>
+        <span>点选预览页头和标签页</span>
+      </div>
+      <div id="choices" role="group" aria-label="图标方案"></div>
+      <footer>
+        <span>名称旁为 16 像素原尺寸预览</span
+        ><a href="./" download="Sleepwalker.html">下载对比页 ↓</a>
+      </footer>
+    </main>
+    <!--landscapes-->
+    <script>
+      const scenes = JSON.parse(document.getElementById('landscapes').textContent)
+      const marks = {
+        swallow: '飞燕',
+        flight: '低空经过',
+        cap: '鳄鱼帽檐',
+        crescent: '月牙 · 原版'
+      }
+      const $ = (s) => document.querySelector(s)
+      let selected = 'swallow'
+      const icon = (id) =>
+        '<svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><use href="#' + id + '"/></svg>'
+      function choose(id) {
+        selected = id
+        $('.brand use').setAttribute('href', '#' + id)
+        for (const b of $('#choices').children)
+          b.setAttribute('aria-pressed', String(b.value === id))
+        const css = getComputedStyle(document.body)
+        const svg =
+          '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" style="color:' +
+          css.getPropertyValue('--mark') +
+          ';--orb:' +
+          (css.getPropertyValue('--orb') || '#aa390c') +
+          ';--old:' +
+          css.getPropertyValue('--old') +
+          '">' +
+          $('#' + id).outerHTML +
+          '</svg>'
+        $('link[rel=icon]').href = 'data:image/svg+xml,' + encodeURIComponent(svg)
+      }
+      for (const [id, name] of Object.entries(marks)) {
+        const b = document.createElement('button')
+        b.className = 'option'
+        b.value = id
+        b.innerHTML = icon(id) + '<span class="name">' + icon(id) + name + '</span>'
+        b.onclick = () => choose(id)
+        $('#choices').append(b)
+      }
+      const select = $('select')
+      for (const scene of scenes) select.add(new Option(scene.title, scene.id))
+      select.value = 'rail'
+      const skies = {
+        summit: ['#e2f1f7', '#020f25', 78],
+        headland: ['#f0e7de', '#07162b', 79],
+        rail: ['#c1e8fb', '#001437', 81],
+        air: ['#99d1df', '#03152e', 90]
+      }
+      function paint() {
+        const night = document.body.classList.contains('night')
+        const scene = scenes.find((s) => s.id === select.value)
+        const [light, dark, h] = skies[scene.id]
+        const header = $('header')
+        header.dataset.scene = scene.id
+        for (const [k, v] of Object.entries({
+          sky: night ? dark : light,
+          x: scene.x + '%',
+          y: scene.y + '%',
+          h: h + '%'
+        }))
+          header.style.setProperty('--' + k, v)
+        $('.panorama').style.backgroundImage =
+          'url(data:image/webp;base64,' + (night ? scene.night : scene.day) + ')'
+        const label = night ? '切到白天' : '切到夜晚'
+        $('#sky span').textContent = label
+        $('#sky').setAttribute('aria-label', label)
+        choose(selected)
+      }
+      select.onchange = paint
+      $('#sky').onclick = () => {
+        document.body.classList.toggle('night')
+        paint()
+      }
+      if (location.protocol === 'file:') $('footer a').hidden = true
+      else $('footer a').href = location.pathname
+      paint()
+    </script>
+    <!--license-->
+  </body>
+</html>

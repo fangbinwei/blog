@@ -1,5 +1,6 @@
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { projects } from '../.vitepress/theme/site.js'
+import { buildMarks } from './marks.mjs'
 
 // Mirror only. Keep preview-specific headers out of normal OSS builds.
 const output = new URL('../.vitepress/pages-mirror/', import.meta.url)
@@ -7,6 +8,7 @@ await rm(output, { recursive: true, force: true })
 await cp(new URL('../.vitepress/dist/', import.meta.url), output, { recursive: true })
 // Standalone, downloadable comparison. Keep it out of blog navigation and RSS.
 await cp(new URL('../design/scenes.html', import.meta.url), new URL('scenes/index.html', output))
+await buildMarks(output)
 // Keep the two Blender studies isolated from the homepage and its scene preferences.
 // Inline the original assets, too, so the comparison works as one offline HTML file.
 const studies = new URL('../design/studies/index.html', import.meta.url)

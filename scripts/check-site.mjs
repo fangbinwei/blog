@@ -4,7 +4,7 @@ import { pathToFileURL } from 'node:url'
 import assert from 'node:assert/strict'
 import { parseHTML } from 'linkedom'
 import legacy from '../tests/legacy.json' with { type: 'json' }
-import { apps, guide, projects, featuredTools, github } from '../.vitepress/theme/site.js'
+import { apps, guide, projects, featuredTools, github, mark } from '../.vitepress/theme/site.js'
 import { scenes } from '../.vitepress/theme/scenes.mjs'
 import { createRetriever } from '../.vitepress/theme/retrieve.mjs'
 import legacyImages from '../.vitepress/legacyImages.json' with { type: 'json' }
@@ -27,6 +27,8 @@ const resolveFile = (path) => (path.endsWith('/') ? path + 'index.html' : path)
 for (const path of ['/', '/guide/', '/404.html', ...Object.keys(legacy)])
   assert.ok(pages.has(resolveFile(path)), path)
 const home = pages.get('/index.html')
+const icon = parseHTML(read(new URL(mark, origin).pathname)).document
+assert.ok(icon.querySelector('svg #swallow path'), 'Missing header artwork in the site icon')
 const study = '/notes/airship.html'
 const sunset = '/notes/sunset.html'
 const agent = 'Codex（AI Agent）'
@@ -80,6 +82,7 @@ assert.ok(!home.querySelector('.shelf'))
 assert.ok(pages.get(guide).querySelector('.shelf'))
 for (const [file, doc] of pages) {
   const url = origin + file.replace(/\/index\.html$/, '/')
+  assert.equal(doc.querySelector('link[rel=icon]')?.getAttribute('href'), mark, file)
   if (file !== '/404.html')
     assert.equal(doc.querySelector('link[rel=canonical]')?.getAttribute('href'), url, file)
   assert.deepEqual(
@@ -88,6 +91,8 @@ for (const [file, doc] of pages) {
     file
   )
   if (file !== '/404.html') {
+    const logo = doc.querySelector('header a.logo[href="/"] svg[aria-hidden=true] use')
+    assert.equal(logo?.getAttribute('href'), mark + '#swallow', file)
     assert.equal(doc.querySelector('header .gh')?.getAttribute('href'), github, file)
     assert.ok(repoLinks(doc, 'footer a').includes(github), file)
     assert.match(doc.querySelector('footer')?.textContent ?? '', /Sola/, file)

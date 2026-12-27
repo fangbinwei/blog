@@ -51,6 +51,7 @@ date: "2026-12-27"
 - 首次访问默认每 24 小时随机换景。刷新不会重置计时，下一次会排除当前场景。「换景」可改为每 1 小时、6 小时、24 小时或 7 天轮换。点选缩略图可固定场景，「随机一张」保留当前轮换间隔并重新计时。浏览器的 `sola-scene` 保存固定场景 ID 或带有到期时间的轮换记录，无法识别的场景 ID 按现有规则重新随机选景。
 - `/?scene=summit`、`/?scene=headland`、`/?scene=rail` 和 `/?scene=air` 是单次预览，打开链接不覆盖已有选择。点选场景或调整轮换设置会退出预览。
 - 网站使用访客设备的当地时间，06:00 起显示日景，18:00 起显示夜景。手动切换页顶的日月按钮会固定明暗，可在「换景」里重新启用「自动切换昼夜」。`sola-sky` 独立保存该设置，不申请定位。首屏的 `sceneBoot.mjs` 和运行时的 `useSceneSchedule.js` 共用同一套时间判断，恢复标签页时会重新校准。
+- [图标对比模板](design/marks.html)在 `npm run pages:build` 时生成独立的 `.vitepress/pages-mirror/marks/index.html`。可在 [Cloudflare 预览页](https://blog.nicelittle.app/marks/) 切换图标和昼夜、下载到本地。对比页使用静态风景，不读写博客的场景偏好。
 - [头图对比页](design/scenes.html)是独立的 HTML 文件，内嵌每款头图的电脑、手机及昼夜截图，可以离线查看。Cloudflare Pages 构建时复制到 `/scenes/`，与同域名的博客共用头图偏好。修改头图或首页文案后需更新文件中的截图。
 - [海岸列车和云上航行的 Blender 对比页](design/studies/index.html)独立展示候选稿，支持日夜、原画对照和标题预览，无需修改首页换景设置。`npm run pages:build` 将八张底图、字体和图标打进单个 `.vitepress/pages-mirror/scenes/blender/index.html`，可离线打开。公开预览路径为 `/scenes/blender/`。
 - 每组场景用两张 3∶1 的 WebP 底图，存放在 `content/public/`。首屏只请求当前主题对应的一张，打开面板时再请求 `scenes/` 下的小图。场景名称和日月位置在 `.vitepress/theme/scenes.mjs` 中，移动端裁切在 `style.css` 的 `.panorama` 中调整。插画提示词、Blender 源码和缩略图制作方式见[头图记录](artwork.md)。

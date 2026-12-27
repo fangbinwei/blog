@@ -2,6 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import assert from 'node:assert/strict'
+import tracks from './tracks.json' with { type: 'json' }
 import { parseHTML } from 'linkedom'
 import legacy from '../tests/legacy.json' with { type: 'json' }
 import { apps, guide, projects, featuredTools, github, mark } from '../.vitepress/theme/site.js'
@@ -30,12 +31,28 @@ const home = pages.get('/index.html')
 const listen = pages.get('/listen/index.html')
 assert.ok(home.querySelector('header a[href="/listen/"]'))
 assert.ok(!home.querySelector('audio, link[href$=".mp3"]'))
-const track = listen.querySelector('audio')
-assert.equal(track.getAttribute('data-src'), '/music/coastal-dusk.mp3')
-assert.ok(files.has(track.getAttribute('data-src')))
-assert.equal(track.getAttribute('preload'), 'none')
-assert.ok(!track.matches('[src], [autoplay], [loop]') && !track.querySelector('source'))
-assert.equal(listen.querySelector('h1').textContent, '潮汐之间')
+const player = listen.querySelector('audio')
+assert.equal(player.getAttribute('data-src'), '/music/' + tracks[0].id + '.mp3')
+assert.equal(player.getAttribute('preload'), 'none')
+assert.ok(!player.matches('[src], [autoplay], [loop]') && !player.querySelector('source'))
+assert.equal(listen.querySelector('h1').textContent, tracks[0].title)
+const choices = [...listen.querySelectorAll('.tracks button')]
+assert.deepEqual(
+  choices.map((b) => b.getAttribute('value')),
+  tracks.map((t) => t.id)
+)
+assert.equal(new Set(tracks.map((t) => t.id)).size, tracks.length)
+for (const [i, { id, title, duration }] of tracks.entries()) {
+  assert.match(id, /^[a-z0-9-]+$/)
+  assert.ok(Number.isFinite(duration) && duration > 0)
+  assert.ok(choices[i].textContent.includes(title))
+  assert.equal(choices[i].getAttribute('aria-pressed'), String(i === 0))
+  assert.ok(files.has('/music/' + id + '.mp3'), id)
+  const data = new URL('../.vitepress/theme/waveforms/' + id + '.json', import.meta.url)
+  const levels = JSON.parse(readFileSync(data, 'utf8'))
+  assert.equal(levels.length, 768)
+  assert.ok(levels.every((n) => Number.isInteger(n) && n >= 0 && n <= 100))
+}
 assert.deepEqual(
   [...listen.querySelectorAll('#views button')].map((button) => button.getAttribute('value')),
   scenes.map(({ id }) => id)

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
+import tracks from './tracks.json' with { type: 'json' }
 
 const [target, directory, ...extra] = process.argv.slice(2)
 if (!['oss', 'pages'].includes(target) || extra.length) {
@@ -28,7 +29,7 @@ const paths = new Set([
   '/',
   '/guide/',
   '/listen/',
-  '/music/coastal-dusk.mp3',
+  ...tracks.map(({ id }) => '/music/' + id + '.mp3'),
   '/notes/airship.html',
   '/notes/sunset.html',
   '/FrontEnd/Javascript/ECMA/reflect_set.html',

@@ -49,7 +49,7 @@ onMounted(() => (mounted.value = true))
         <SceneTabs v-if="listening" />
         <template v-else>
           <Search @show="open = false" />
-          <a href="/listen/" aria-label="音乐试听，潮汐之间" title="试听《潮汐之间》"><Music /></a>
+          <a href="/listen/" aria-label="音乐试听" title="音乐试听"><Music /></a>
         </template>
         <button
           :id="listening ? 'sky' : undefined"

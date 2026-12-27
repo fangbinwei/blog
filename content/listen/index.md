@@ -1,7 +1,7 @@
 ---
-title: 潮汐之间
+title: 音乐试听
 titleTemplate: Sola
-description: 一段 72 秒的原创纯音乐。在海角灯塔、雪岭行者、海岸列车和云上航行之间，选一处风景听。
+description: 选一处风景，听《潮汐之间》和《湖畔晨光》两首原创轻音乐。
 layout: listen
 ---
 

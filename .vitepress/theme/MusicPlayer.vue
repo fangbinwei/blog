@@ -1,20 +1,29 @@
 <script setup>
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { ref, shallowRef, computed, onMounted, onBeforeUnmount } from 'vue'
 import { Play, Pause, Repeat } from '@lucide/vue'
-import levels from './coastal-dusk.json'
+import tracks from '../../scripts/tracks.json'
+
+const waveforms = import.meta.glob('./waveforms/*.json', { eager: true, import: 'default' })
+const selected = shallowRef(tracks[0])
+const source = computed(() => '/music/' + selected.value.id + '.mp3')
+const duration = computed(() => selected.value.duration)
 
 const audio = ref()
 const wave = ref()
 const playing = ref(false)
 const loop = ref(false)
 const elapsed = ref(0)
-const duration = 72
 const status = ref('')
-const bars = ref(100)
+const width = ref(400)
 const clock = (t) => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0')
 
 // Normalized RMS of the master in 768 windows. No audio fetch or decoder for the preview.
+const waveform = computed(() => waveforms['./waveforms/' + selected.value.id + '.json'])
+const bars = computed(() =>
+  Math.max(1, Math.min(waveform.value.length, Math.floor(width.value / 4)))
+)
 const path = computed(() => {
+  const levels = waveform.value
   const step = levels.length / bars.value
   return Array.from({ length: bars.value }, (_, i) => {
     const peak = Math.max(...levels.slice(Math.floor(i * step), Math.floor((i + 1) * step)))
@@ -32,10 +41,12 @@ function shortcut(event) {
 }
 
 onMounted(() => {
+  const requested = new URLSearchParams(location.search).get('track')
+  selected.value = tracks.find((track) => track.id === requested) ?? tracks[0]
   document.addEventListener('keydown', shortcut)
   audio.value.volume = 0.46
   observer = new ResizeObserver(([entry]) => {
-    bars.value = Math.max(1, Math.min(levels.length, Math.floor(entry.contentRect.width / 4)))
+    width.value = entry.contentRect.width
   })
   observer.observe(wave.value)
 })
@@ -45,6 +56,24 @@ onBeforeUnmount(() => {
   observer?.disconnect()
   audio.value.pause()
 })
+
+function selectTrack(track) {
+  if (track === selected.value) return
+  const a = audio.value
+  const resume = !a.paused && !a.error
+  selected.value = track
+  elapsed.value = startAt = 0
+  status.value = ''
+  const url = new URL(location.href)
+  url.searchParams.set('track', track.id)
+  history.replaceState(history.state, '', url)
+  // Keep the same audio element and the user's play gesture on mobile.
+  if (resume) play()
+  else if (a.hasAttribute('src')) {
+    a.removeAttribute('src')
+    a.load()
+  }
+}
 
 function seek(e) {
   elapsed.value = Number(e.target.value)
@@ -67,27 +96,41 @@ function pause() {
   if (!audio.value?.error) status.value = ''
 }
 
-async function toggle() {
+function toggle() {
   const a = audio.value
-  if (!a.paused && !a.error) {
-    a.pause()
-    return
-  }
+  if (!a.paused && !a.error) a.pause()
+  else play()
+}
+
+async function play() {
+  const a = audio.value
+  const track = selected.value
   status.value = ''
-  if (!a.src || a.error) a.src = a.dataset.src
+  if (a.getAttribute('src') !== source.value || a.error) a.src = source.value
   try {
     await a.play()
   } catch (err) {
-    if (err.name !== 'AbortError') error()
+    if (err.name !== 'AbortError' && track === selected.value) error()
   }
 }
 </script>
 
 <template>
+  <div class="tracks" role="group" aria-label="选择试听曲目">
+    <button
+      v-for="(track, index) in tracks"
+      :key="track.id"
+      :value="track.id"
+      :aria-pressed="track === selected"
+      @click="selectTrack(track)"
+    >
+      <span aria-hidden="true">{{ String(index + 1).padStart(2, '0') }}</span>{{ track.title }}
+    </button>
+  </div>
   <section class="player" aria-labelledby="song">
     <audio
       ref="audio"
-      data-src="/music/coastal-dusk.mp3"
+      :data-src="source"
       preload="none"
       playsinline
       :loop="loop"
@@ -103,7 +146,7 @@ async function toggle() {
       <Pause v-if="playing" /><Play v-else />
     </button>
     <div>
-      <h1 id="song">潮汐之间</h1>
+      <h1 id="song" aria-live="polite">{{ selected.title }}</h1>
       <div class="time">{{ clock(elapsed) }} <i aria-hidden="true">/</i> {{ clock(duration) }}</div>
     </div>
     <div ref="wave" id="wave" :style="{ '--progress': (100 * elapsed) / duration + '%' }">
@@ -136,6 +179,36 @@ async function toggle() {
 </template>
 
 <style scoped>
+.tracks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 26px;
+  margin-top: 16px;
+  border-bottom: 1px solid var(--vp-c-divider);
+}
+.tracks button {
+  position: relative;
+  padding: 0 2px;
+  gap: 10px;
+  color: var(--vp-c-text-2);
+  font-size: 14px;
+  letter-spacing: 0.035em;
+}
+.tracks span {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.tracks button[aria-pressed='true'] {
+  color: var(--vp-c-brand-1);
+  font-weight: 600;
+}
+.tracks button[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 2px;
+  background: currentColor;
+}
 .player {
   position: relative;
   --button: #133e68;
@@ -145,7 +218,7 @@ async function toggle() {
   align-items: center;
   grid-template-columns: 56px auto 1fr auto;
   gap: 20px;
-  padding: clamp(30px, 4.5vh, 48px) 0;
+  padding: 26px 0;
 }
 .dark .player {
   --button: #afd1ff;
@@ -293,11 +366,15 @@ h1 {
   }
 }
 @media (max-width: 680px) {
+  .tracks {
+    margin-top: 8px;
+    column-gap: 22px;
+  }
   .player {
     grid-template-columns: 50px 1fr auto;
     grid-template-rows: auto auto;
     gap: 15px;
-    padding: 28px 0 21px;
+    padding: 20px 0 21px;
   }
   #play {
     height: 50px;

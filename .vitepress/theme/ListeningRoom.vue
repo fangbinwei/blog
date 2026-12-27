@@ -2,7 +2,7 @@
 import { BookOpen, ChevronDown, ArrowUpRight } from '@lucide/vue'
 import Signature from './Signature.vue'
 import Trail from './Trail.vue'
-import CoastalPlayer from './CoastalPlayer.vue'
+import MusicPlayer from './MusicPlayer.vue'
 </script>
 
 <template>
@@ -13,7 +13,7 @@ import CoastalPlayer from './CoastalPlayer.vue'
     </div>
   </div>
   <div class="listening">
-    <CoastalPlayer />
+    <MusicPlayer />
     <details open>
       <summary><BookOpen />海角灯塔 · 手记节选<ChevronDown /></summary>
       <article>

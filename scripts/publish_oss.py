@@ -36,7 +36,8 @@ REQUIRED = {
     "sitemap.xml",
     "robots.txt",
 }
-REQUIRED_ASSETS = {"music/coastal-dusk.mp3"}
+TRACKS = json.loads(Path(__file__).with_name("tracks.json").read_text(encoding="utf-8"))
+REQUIRED_ASSETS = {f"music/{track['id']}.mp3" for track in TRACKS}
 
 
 @dataclass(frozen=True)

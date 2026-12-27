@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import tracks from './tracks.json' with { type: 'json' }
 import { readFile } from 'node:fs/promises'
 import { parseHTML } from 'linkedom'
 import { projects } from '../.vitepress/theme/site.js'
@@ -26,13 +27,13 @@ for (const path of [
 ]) {
   await (await request(path)).arrayBuffer()
 }
-const song = await request('/music/coastal-dusk.mp3')
-assert.match(song.headers.get('content-type'), /^audio\/mpeg\b/)
-assert.ok(
-  Buffer.from(await song.arrayBuffer()).equals(
-    await readFile(new URL('../content/public/music/coastal-dusk.mp3', import.meta.url))
-  )
-)
+for (const { id } of tracks) {
+  const path = '/music/' + id + '.mp3'
+  const song = await request(path)
+  assert.match(song.headers.get('content-type'), /^audio\/mpeg\b/)
+  const expected = await readFile(new URL('../content/public' + path, import.meta.url))
+  assert.ok(Buffer.from(await song.arrayBuffer()).equals(expected), path)
+}
 // The shader addresses these sheets in pixels. Check the served WebP dimensions
 // and the propeller's alpha channel, which keeps the cloud bank visible.
 for (const [name, width, height] of [

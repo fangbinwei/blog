@@ -1,0 +1,9 @@
+# Release runner only: CPython 3.13 on Linux x86_64, binary wheels from PyPI.
+alibabacloud-oss-v2==1.4.2 --hash=sha256:26e7785f91a8ad79d3828f274e25b21b2eb728bbd1d5bc730631e40eab952d5a
+certifi==2026.11.20 --hash=sha256:7422df25243767b9877031a2248cb14d09ddac9beee846f4cef3d5c9191d488f
+charset-normalizer==3.5.3 --hash=sha256:656b9744bac4493561d28b56d7d646afd7a8471254ef7004d849aa8368020037
+crcmod-plus==2.3.7 --hash=sha256:e538d0e6707628880b058644fe8f33395f9647adc4be0a222586c3aef1ab13b7
+idna==3.22 --hash=sha256:31a31af1332d71003834bba75d6ace36b5c68932a27e803d745d3fb0e78988e4
+pycryptodome==4.8.1 --hash=sha256:f71ef802f0a9bc3eecd5c0518b4794beb2e547aa5e4f674ba3c1bbb82c36d869
+requests==2.34.2 --hash=sha256:2a0d60c172f83ac6ab31e4554906c0f3b3588d37b5cb939b1c061f4907e278e0
+urllib3==2.8.1 --hash=sha256:12e17a1ecf5a4b92c85b50e43c624b039033bf0ffadb98f77cd8e53fa57b0435

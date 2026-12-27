@@ -80,11 +80,27 @@ npm run check
 
 只保留标题、链接和章节标题，供首页和搜索使用。取消接入时将 `.vitepress/notes.json` 还原为空数组。不要导入私有笔记库、诊断报告或含私密信息的地址。撤回公开笔记后需要重新导入并构建。
 
-## 发布状态
+## 自动发布
 
-当前分支的 `.github/workflows/check.yml` 对推送与拉取请求运行完整构建和本地 Pages 路由测试。每次保留两个为期 7 天的构建产物，`blog-<SHA>` 为正式版，`pages-<SHA>` 为带有 noindex 响应头的 Cloudflare 镜像。此工作流不使用 OSS 凭据。切换分支时注意旧版 `master` 上的部署工作流仍然有效。
+[Check blog](https://github.com/fangbinwei/blog/actions/workflows/check.yml) 对推送和 PR 运行构建、单元测试、静态检查和 Pages 路由验证。检查通过后保留两份产物 7 天。生产环境只允许 `master` 分支，生产任务串行执行，并拒绝发布落后于远端分支的构建。推送到其他分支只做检查。
 
-恢复自动部署前，先确认博客独占的桶、可用备份和上一版静态产物。使用已审查的修复版 `aliyun-oss-website-action` 提交 SHA，禁用旧版浮动镜像 `:v1`。用 HTTPS 端点，部署目录设为 `.vitepress/dist`，将生产发布串行化。先在隔离的测试桶演练清单异常、上传失败、非本站对象保留和回滚，确认后再开放生产发布。
+| 站点 | 发布目录 | 构建产物 | 收录 |
+| --- | --- | --- | --- |
+| [阿里云 OSS 主站](https://blog.solaz.top/) | `.vitepress/dist` | `blog-<SHA>` | canonical 和 RSS 使用主域名 |
+| [Cloudflare Pages 镜像](https://blog.nicelittle.app/) | `.vitepress/pages-mirror` | `pages-<SHA>` | 响应头设为 noindex |
+
+- 仓库变量 `BLOG_PUBLISH=true` 开启发布。清除或关闭该变量可以暂停后续发布，检查继续执行。仅 `master` 推送或手动从 `master` 运行工作流时才会发布。手动运行可指定 `both`、`oss` 或 `pages`，用于单独重试某一端。
+- 生产任务使用已验证的构建产物。先预检 OSS，再更新并验证 Pages，最后上传 OSS 并检查主域名。两端的检查均覆盖 HTML、脚本、样式、昼夜底图、订阅、站点地图和收录标记。跨平台切换期间两端可能短暂不同步。若 CDN 仍在返回旧文件，先对照源站和构建产物，再决定是否刷新缓存。
+- OSS 使用仓库现有密钥 `ACCESS_KEY_ID` 和 `ACCESS_KEY_SECRET`。脚本只使用杭州区域的 HTTPS 端点，对 `solaz` 桶进行 GetObject 和 PutObject。建议使用限定博客对象范围的专用 RAM 身份。发布无需列桶、删除或修改访问控制的权限。
+- Cloudflare 使用 `production` 环境变量 `CLOUDFLARE_ACCOUNT_ID` 和环境密钥 `CLOUDFLARE_API_TOKEN`。令牌仅授予账户级 Pages Write，工作流固定发布到 `sola-sleepwalker` 的 `main`。首次配置的令牌于 2027-12-27 到期，提前在 Cloudflare 和 GitHub 环境中轮换。
+
+### OSS 迁移与回退
+
+`scripts/publish_oss.py` 默认只读。安装 `alibabacloud-oss-v2==1.4.2` 后可运行 `python3 scripts/publish_oss.py --anonymous` 对公开对象预检。CI 使用锁定的 Linux 依赖。运行 `python3 -B -m unittest discover -s tests` 在内存中测试只读预检、冲突拦截、写入顺序和失败恢复。
+
+首次发布只允许替换与 `scripts/vuepress-20260325.json` 摘要相符的旧版 HTML。后续发布只更新带有本站标记的对象或仍匹配旧版摘要的页面。所有待写路径先完成检查，先写资源，最后写首页，逐个回读。新对象禁止覆盖。脚本保留历史资源和无关文件，旧客户端可继续使用缓存链接。
+
+写入异常时，脚本尝试还原本次已替换的旧对象，并保留新资源。进程被强制终止或上线后才发现问题时，检查两端当前版本，回退相关代码提交并正常推送到 `master`。需要恢复最初的 VuePress 时，先暂停自动发布，使用迁移前备份清单校验旧文件，恢复 18 个 HTML 页面，最后恢复首页。不要重新启用旧的 Docker 部署工作流。
 
 ## Cloudflare Pages 并行预览
 
@@ -108,9 +124,7 @@ npm run pages:build
 npx --yes wrangler@4.177.0 pages deploy .vitepress/pages-mirror --project-name sola-sleepwalker --branch main
 ```
 
-**可选的 GitHub Actions 发布**。工作流默认跳过上传。启用时先在仓库的 Actions Secrets 中配置专用的 `CLOUDFLARE_API_TOKEN`，再把账号 ID 写入 Actions Variables 的 `CLOUDFLARE_ACCOUNT_ID`。带有该工作流的 `feat/sleepwalker-vitepress` 分支推送到 Pages 的 `preview`，合并本工作流后的 `master` 推送到 Pages 的 `main`。仅上传通过检查的镜像产物。拉取请求和其他分支不上传。删除账号变量即可关闭后续上传。
-
-**回退 Cloudflare 镜像**。在 Pages 部署历史中选择此前已验证的生产部署回退。也可以在独立工作目录检出基线 `d6017ab`，执行 `npm ci`、`npm run pages:build`，复核产物后按上方命令上传。保留了完整的 VuePress 历史，迁移前最后一个提交是 `8b0d297`。
+**回退 Cloudflare 镜像**。在 Pages 部署历史中选择此前已验证的生产部署回退。也可以在独立工作目录检出此前已验证的提交，执行 `npm ci`、`npm run pages:build`，复核产物后按上方命令上传。保留了完整的 VuePress 历史，迁移前最后一个提交是 `8b0d297`。
 
 ### 切换正式域名
 

@@ -1,0 +1,78 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { setTimeout as sleep } from 'node:timers/promises'
+
+const [target, directory, ...extra] = process.argv.slice(2)
+if (!['oss', 'pages'].includes(target) || extra.length) {
+  console.error('Usage: node scripts/verify-release.mjs oss|pages [directory]')
+  process.exit(1)
+}
+const mirror = target === 'pages'
+const origin = mirror ? 'https://blog.nicelittle.app' : 'https://blog.solaz.top'
+const root =
+  directory ?? join(import.meta.dirname, '../.vitepress', mirror ? 'pages-mirror' : 'dist')
+const read = (path) => readFileSync(join(root, path.split('?')[0]))
+
+// Probe the same hashed bundles and versioned scene URLs that visitors request.
+const home = read('/index.html').toString()
+const css = home.match(/href="(\/assets\/style\.[\w-]+\.css)"/)?.[1]
+const app = home.match(/src="(\/assets\/app\.[\w-]+\.js)"/)?.[1]
+if (!css || !app) throw new Error('Missing VitePress stylesheet or app in index.html')
+const scenes = read(css)
+  .toString()
+  .match(/\/(?:day|night)-[\w-]+\.webp(?:\?v=\d+)?/g)
+if (!scenes) throw new Error('Missing hero images in ' + css)
+const paths = new Set([
+  '/',
+  '/guide/',
+  '/notes/airship.html',
+  '/notes/sunset.html',
+  '/FrontEnd/Javascript/ECMA/reflect_set.html',
+  '/feed.xml',
+  '/sitemap.xml',
+  '/robots.txt',
+  css,
+  app,
+  ...scenes
+])
+
+async function verify(path) {
+  const file = path.endsWith('/') ? path + 'index.html' : path
+  const expected = read(file)
+  if (
+    !mirror &&
+    file.endsWith('.html') &&
+    /<meta name="robots" content="(?:noindex|none)\b/i.test(expected)
+  ) {
+    throw new Error(file + ' should be indexable in the production build')
+  }
+  const url = origin + (mirror ? path.replace(/\.html$/, '') : path)
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const response = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(20_000) })
+      // fetch decodes CDN compression before we compare the bytes.
+      const actual = Buffer.from(await response.arrayBuffer())
+      if (response.status !== 200) throw new Error('HTTP ' + response.status)
+      const robots = response.headers.get('x-robots-tag') || ''
+      const mime = response.headers.get('content-type')?.split(';')[0].trim()
+      if (file.endsWith('.html') && mime !== 'text/html') throw new Error('HTML served as ' + mime)
+      if (file.endsWith('.js') && !['application/javascript', 'text/javascript'].includes(mime))
+        throw new Error('JavaScript served as ' + mime)
+      if (file.endsWith('.css') && mime !== 'text/css') throw new Error('CSS served as ' + mime)
+      if (file.includes('.webp') && mime !== 'image/webp') throw new Error('WebP served as ' + mime)
+      if (mirror ? !/\bnoindex\b/i.test(robots) : /\b(noindex|none)\b/i.test(robots)) {
+        throw new Error('Unexpected X-Robots-Tag: ' + (robots || '(absent)'))
+      }
+      if (!actual.equals(expected)) throw new Error('Content differs from the built release')
+      return
+    } catch (error) {
+      if (attempt === 6) throw new Error(url + ': ' + error.message, { cause: error })
+      const delay = 2 ** (attempt + 1)
+      console.warn(`${url}: ${error.message}. Retrying in ${delay}s`)
+      await sleep(delay * 1000)
+    }
+  }
+}
+
+await Promise.all(Array.from(paths, verify))
+console.log(`Verified ${paths.size} URLs on ${origin} against ${root}.`)

@@ -49,7 +49,8 @@ for (const { id } of scenes) {
 assert.ok(home.querySelector('button.scenes'))
 assert.ok(home.querySelector('.panorama[aria-hidden=true] canvas'))
 assert.equal(home.querySelectorAll('h1').length, 1)
-assert.equal(home.querySelector('.hero h1.intro')?.textContent, '你好，我是 Sola。')
+assert.equal(home.querySelector('.hero h1.intro')?.textContent.trim(), 'sola')
+assert.ok(home.querySelector('.hero h1 svg[aria-hidden=true] path'))
 assert.ok(!home.querySelector('.intro :is(button, a, dialog), #about-title'))
 assert.deepEqual(
   [...home.querySelectorAll('#apps .app-card')].map((a) => a.getAttribute('href')),
@@ -86,8 +87,11 @@ for (const [file, doc] of pages) {
     [agentNotes.includes(file) ? agent : 'Sola'],
     file
   )
-  if (file !== '/404.html')
+  if (file !== '/404.html') {
+    assert.equal(doc.querySelector('header .gh')?.getAttribute('href'), github, file)
+    assert.ok(repoLinks(doc, 'footer a').includes(github), file)
     assert.match(doc.querySelector('footer')?.textContent ?? '', /Sola/, file)
+  }
   const old = legacy[file]
   if (old) {
     const ids = Array.from(doc.querySelectorAll('.vp-doc :is(h1,h2,h3,h4,h5,h6)[id]'), (h) => h.id)

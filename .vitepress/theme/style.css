@@ -309,10 +309,15 @@ footer a,
   align-items: flex-start;
 }
 .hero .intro {
-  font-family: 'Lora Variable', 'Songti SC', 'Noto Serif CJK SC', serif;
-  font-weight: 500;
-  font-size: clamp(30px, 2.75vw, 42px);
-  line-height: 1.4;
+  width: clamp(168px, 14vw, 224px);
+  color: #2159b0;
+}
+.dark .hero .intro {
+  color: #a8ceff;
+}
+.hero .intro svg {
+  display: block;
+  width: 100%;
 }
 .actions {
   gap: 15px;
@@ -625,11 +630,11 @@ dialog::backdrop {
     mask-image: linear-gradient(transparent, black 20%);
   }
   .hero .wrap {
-    padding-top: 104px;
+    padding-top: 86px;
     justify-content: start;
   }
   .hero .intro {
-    font-size: clamp(25px, 6.9vw, 30px);
+    width: clamp(122px, 34vw, 156px);
   }
   .actions {
     gap: 12px;

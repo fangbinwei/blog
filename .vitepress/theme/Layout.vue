@@ -109,8 +109,9 @@ onMounted(() => (mounted.value = true))
   </main>
   <footer>
     <div class="wrap credits">
-      <span>© 2018–{{ new Date().getFullYear() }} Sola</span><a :href="github + '/blog'">GitHub</a
-      ><a href="/feed.xml" target="_blank" rel="noopener"><Rss :size="15" /> RSS 订阅</a>
+      <span>© 2018–{{ new Date().getFullYear() }} Sola</span>
+      <a :href="github" target="_blank" rel="noopener">GitHub</a>
+      <a href="/feed.xml" target="_blank" rel="noopener"><Rss :size="15" /> RSS 订阅</a>
     </div>
     <Horizon />
   </footer>

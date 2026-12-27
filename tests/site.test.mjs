@@ -3,6 +3,25 @@ import assert from 'node:assert/strict'
 import { moveZeroes } from '../.vitepress/theme/trace.mjs'
 import { listPosts } from '../.vitepress/posts.mjs'
 import { publicNotes } from '../scripts/notes.mjs'
+import { searchSections } from '../.vitepress/searchSections.mjs'
+
+test('search reaches individual headings after interactive Vue blocks', () => {
+  const rows = searchSections(
+    '<p>引子</p><PropellerStudy /><h2 id="云">远云<a class="header-anchor">#</a></h2>' +
+      '<p>视差</p><AnotherDemo /><h3 id="turn">四分之一圈</h3><p>木纹</p>',
+    '/notes/airship.html',
+    { title: '飞艇' }
+  )
+  assert.deepEqual(
+    rows.map(({ url, heading, text }) => [url, heading, text]),
+    [
+      ['/notes/airship.html', undefined, '引子'],
+      ['/notes/airship.html#云', '远云', '视差'],
+      ['/notes/airship.html#turn', '四分之一圈', '木纹']
+    ]
+  )
+})
+
 test('all zero placements up to length eight preserve order and never overwrite unread values', () => {
   for (let length = 0; length <= 8; length++) {
     for (let mask = 0; mask < 2 ** length; mask++) {

@@ -1,5 +1,6 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import assert from 'node:assert/strict'
 import { parseHTML } from 'linkedom'
 import legacy from '../tests/legacy.json' with { type: 'json' }
@@ -103,6 +104,20 @@ assert.ok(sitemap.includes('<loc>' + origin + study + '</loc>'))
 assert.equal(pages.get(study).querySelectorAll('.prop-study canvas').length, 2)
 assert.ok(pages.get(study).querySelector('a[href="/?scene=air"]'))
 assert.ok(!read('/index.html').includes('/notes/air/'), 'No study textures on the homepage')
+// Check links from the actual lazy-loaded search index, including translated
+// headings and legacy anchors which may differ from VitePress's default slugs.
+const searchFile = Array.from(files).find((file) => /\/search\.data\.[^/]+\.js$/.test(file))
+assert.ok(searchFile, 'Missing search index')
+const { data: entries } = await import(pathToFileURL(join(root, searchFile)))
+const indexed = new Set(entries.map((entry) => entry.url))
+for (const url of indexed) {
+  const target = new URL(url, origin)
+  const doc = pages.get(resolveFile(decodeURIComponent(target.pathname)))
+  assert.ok(doc, 'Search result ' + url)
+  if (target.hash) assert.ok(doc.getElementById(decodeURIComponent(target.hash.slice(1))), url)
+}
+for (const el of pages.get(study).querySelectorAll('.vp-doc h2[id]'))
+  assert.ok(indexed.has(study + '#' + el.id), 'Missing search section ' + el.id)
 for (const path of Object.keys(legacy)) {
   const listed = !pages.get(path).querySelector('meta[name=robots][content=noindex]')
   assert.equal(urls.includes(path), listed, path)

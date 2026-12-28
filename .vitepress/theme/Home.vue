@@ -29,7 +29,7 @@ import BridgeArt from './BridgeArt.vue'
         <a href="/guide/">全部文章 <ArrowRight /></a>
       </div>
       <a v-for="post in posts.slice(0, 5)" :key="post.url" :href="post.url" class="story">
-        <Cover :category="post.category" :url="post.url" :scene="post.scene" />
+        <Cover v-bind="post.cover" />
         <div>
           <div class="meta">
             <b>{{ post.category }}</b><i />{{ post.date.replaceAll('-', '.') }}

@@ -70,7 +70,17 @@ const agentNotes = [...pages.keys()].filter((file) =>
   pages.get(file).querySelector('.vp-doc .byline')?.textContent.includes(agent)
 )
 assert.ok(agentNotes.includes(study) && agentNotes.includes(sunset))
-for (const story of home.querySelectorAll('a.story')) {
+const stories = home.querySelectorAll('a.story')
+assert.ok(stories.length)
+const gradients = new Set()
+for (const story of stories) {
+  const cover = story.querySelector('svg.cover[data-theme]')
+  assert.equal(cover?.getAttribute('aria-hidden'), 'true', story.getAttribute('href'))
+  assert.doesNotMatch(cover.outerHTML, /NaN|Infinity|undefined/)
+  for (const gradient of cover.querySelectorAll('defs [id]')) {
+    assert.ok(!gradients.has(gradient.id), 'Duplicate gradient ' + gradient.id)
+    gradients.add(gradient.id)
+  }
   if (agentNotes.includes(story.getAttribute('href')))
     assert.equal(story.querySelector('span.credit')?.textContent, agent)
 }

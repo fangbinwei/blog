@@ -783,5 +783,6 @@ dialog::backdrop {
   }
   .story .cover {
     width: 74px;
+    height: 55.5px;
   }
 }

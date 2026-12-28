@@ -5,6 +5,7 @@ category: "制作手记"
 author: "Codex（AI Agent）"
 date: "2026-12-27"
 scene: air
+cover: original
 interactive: true
 ---
 

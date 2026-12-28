@@ -43,6 +43,23 @@ date: "2026-12-27"
 - [飞艇制作手记](content/notes/airship.md)使用 `scene: air`。首页的「换景」链接指向这篇文章，归档、搜索和 RSS 沿用常规文章流程。高清对比图在画布进入视口时按当前光照加载，详见[特写渲染说明](artwork.md#船尾特写)。
 - [灯塔制作手记](content/notes/sunset.md)使用 `scene: headland`。正文的日落、月升和白天可直接定位到演示帧。时间轴复用首页的 `sunCycle.mjs` 和着色器，操作只在文章内生效。
 
+### 文章封面
+
+首页只为最新五篇文章展示 SVG 封面。正常写文章即可自动配图，白天、黄昏和夜晚共用同一构图。想选定主题或换一版构图，可在文章开头的元数据中加入以下配置，两项也可单独填写。
+
+```yaml
+cover:
+  theme: lake
+  seed: 1024
+```
+
+封面优先采用 `cover.theme`，其次看 `scene`，最后按文章分类选择。
+
+- `scene` 中的 `air`、`headland`、`rail`、`summit` 分别对应 `air`、`headland`、`bridge`、`ridges`。现有两篇制作手记用 `cover: original` 保留飞艇和灯塔的专属插画。新增同场景的文章省略 `cover` 就会自动生成新构图。
+- Vue 对应 `lake`，JavaScript 对应 `reflection`，算法对应 `stars`，工程化、webpack 和 Node.js 对应 `bridge`，AI 对应 `air`，随笔和其他分类对应 `cabin`。
+
+`cover.seed` 接受非空字符串或安全整数（包括 0），默认使用文章路径。主题与种子相同时，改标题不影响构图。迁移文章时可用 `seed: "/notes/example.html"` 保留原路径，注意大小写和 `.html` 后缀。
+
 ## 全站场景与首页头图
 
 - 页眉的手写 S 取自 [mark.svg](content/public/mark.svg) 的 `#sola`。浏览器标签页使用同一文件中单独绘制的小尺寸版本。更新图标时同步递增 `.vitepress/theme/site.js` 的版本号。首页与试听页共用 [Signature.vue](.vitepress/theme/Signature.vue) 中的 `sola` 签名，图标和 Blender 对比页在构建时复用这份签名。

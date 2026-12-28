@@ -11,6 +11,8 @@ import {
   intervals,
   sceneKey,
   skyKey,
+  listeningHref,
+  scenePreview,
   resolveScene,
   resolveSky
 } from '../.vitepress/theme/scenes.mjs'
@@ -70,6 +72,9 @@ function boot(search, storage, time = Date.now(), pathname = '/') {
   runInNewContext(sceneBoot, {
     URLSearchParams,
     Date: class extends Date {
+      static now() {
+        return +time
+      }
       constructor(value = time) {
         super(value)
       }
@@ -89,10 +94,42 @@ test('listening scenes can be shared without replacing or renewing a home select
     getItem: (k) => (k === sceneKey ? saved : null),
     setItem: (k) => writes.push(k)
   }
-  assert.equal(boot('', storage, now, '/listen/').dataset.scene, 'headland')
+  assert.equal(boot('', storage, now, '/listen/').dataset.scene, 'summit')
   assert.equal(boot('?scene=rail', storage, now, '/listen/').dataset.scene, 'rail')
   assert.equal(boot('', storage, now).dataset.scene, 'summit')
   assert.deepEqual(writes, [])
+})
+
+test('the music link carries only explicit previews and leaves the underlying schedule alone', () => {
+  const now = new Date(2026, 11, 27, 12)
+  const rotation = JSON.stringify({ id: 'rail', hours: 6, until: +now + 60000 })
+  const temporary = resolveSky('dusk', now).value
+  for (const stored of ['air', rotation]) {
+    const home = stored === 'air' ? 'air' : 'rail'
+    const writes = []
+    const storage = {
+      getItem: (key) => (key === sceneKey ? stored : temporary),
+      setItem: (key) => writes.push(key)
+    }
+    for (const [search, expected, id, phase] of [
+      ['', '', home, 'dusk'],
+      ['?scene=no&sky=no', '', home, 'dusk'],
+      ['?scene=summit&track=ignored', '?scene=summit', 'summit', 'dusk'],
+      ['?sky=night&extra=ignored', '?sky=night', home, 'night'],
+      ['?sky=day&scene=headland', '?scene=headland&sky=day', 'headland', 'day']
+    ]) {
+      const scene = resolveScene(sceneIds, intervals, stored, scenePreview({ search }), +now)
+      const sky = resolveSky(temporary, now, search)
+      const href = listeningHref(scene, sky)
+      assert.equal(href, '/listen/' + expected)
+      const url = new URL(href, 'https://blog.solaz.top')
+      const root = boot(url.search, storage, +now, url.pathname)
+      assert.equal(root.dataset.scene, id)
+      assert.equal(root.dataset.sky, phase)
+      assert.equal(root.dark, phase === 'night')
+    }
+    assert.deepEqual(writes, [])
+  }
 })
 
 test('random choices last a full interval and never immediately repeat', () => {

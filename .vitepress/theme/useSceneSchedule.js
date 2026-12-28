@@ -7,6 +7,7 @@ import {
   skyKey,
   skyModes,
   scenePreview,
+  listeningHref,
   resolveScene,
   resolveSky,
   sceneImage
@@ -223,5 +224,9 @@ export function useSceneSchedule(isDark) {
     previewScene,
     choose
   })
-  return { toggleTheme: () => chooseSky(nextPhase.value), nextPhase }
+  return {
+    toggleTheme: () => chooseSky(nextPhase.value),
+    nextPhase,
+    listenUrl: computed(() => listeningHref(scene.value, sky.value))
+  }
 }

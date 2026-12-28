@@ -24,7 +24,7 @@ watch(
   () => (open.value = false)
 )
 const listening = computed(() => fm.value.layout === 'listen')
-const { toggleTheme, nextPhase } = useSceneSchedule(isDark)
+const { toggleTheme, nextPhase, listenUrl } = useSceneSchedule(isDark)
 
 const mounted = ref(false)
 onMounted(() => (mounted.value = true))
@@ -50,7 +50,7 @@ onMounted(() => (mounted.value = true))
         <SceneTabs v-if="listening" />
         <template v-else>
           <Search @show="open = false" />
-          <a href="/listen/" aria-label="音乐试听" title="音乐试听"><Music /></a>
+          <a :href="listenUrl" aria-label="音乐试听" title="音乐试听"><Music /></a>
         </template>
         <button
           :id="listening ? 'sky' : undefined"

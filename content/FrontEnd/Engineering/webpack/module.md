@@ -208,7 +208,7 @@ esModule是声明式的, webpack所做的就是把这些声明式的代码, 替�
 入口模块中, 使用`__webpack_require__.d`来定义模块的`named export`, 使用`__webpack_require__`来加载所依赖的模块.
 
 #### default export
-`default export`则是通过一个`default`属性来实现. 有意思是默认导出是一个值的复制, 并不像`__webpack_require__.d`.
+上面的 `export default 'defaultA'` 把字符串直接赋给了 `__webpack_exports__["default"]`，没有调用 `__webpack_require__.d`。
 
 
 更有意思的是, 如果代码是这样写的, 
@@ -220,7 +220,7 @@ export {
 }
 ```
 
-那`default`则是用`getter`来定义的, 这个暂时还不清楚, 虽然阮一峰老师的文章说`export {defaultA as default}`等同于`export default defaultA`. 需要研究下ES6的规范和webpack的实现.
+这时 `default` 却是用 getter 定义的。原来用的是 `const`，看不出两种写法读到的值有什么区别。可以把它改成 `let`，在导出之后再给 `defaultA` 赋一次值。
 
 类似的场景还有,
 ```js
@@ -247,7 +247,9 @@ function c() {}
 /***/ })
 ```
 
-TODO: 这个需要具体分析`webpack/lib/dependencies/HarmonyExportSpecifierDependency.js` 和`webpack/lib/dependencies/HarmonyExportExpressionDependency.js`
+就拿前面的变量来说，`export { defaultA as default }` 给 `defaultA` 这个绑定起了别名，导入方能读到重新赋的值。`export default defaultA` 则在执行到这一行时求值，之后再给变量赋值，导入方读到的还是原来的值。
+
+当时我只对比了打包结果。要继续追 webpack 4.43.0 是怎么生成这两段代码的，可以从 [HarmonyExportSpecifierDependency](https://github.com/webpack/webpack/blob/v4.43.0/lib/dependencies/HarmonyExportSpecifierDependency.js) 和 [HarmonyExportExpressionDependency](https://github.com/webpack/webpack/blob/v4.43.0/lib/dependencies/HarmonyExportExpressionDependency.js) 看起。
 
 
 ## 使用ESModule语法导入commonjs模块

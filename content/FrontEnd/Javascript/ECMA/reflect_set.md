@@ -33,12 +33,12 @@ let handler = {
   set(target, key, value, receiver) {
     console.log('set');
     // receiver 指向obj
-    Reflect.set(target, key, value, receiver)
+    return Reflect.set(target, key, value, receiver);
   },
   defineProperty(target, key, attribute) {
     console.log('defineProperty');
     // 内部调用[[DefineOwnProperty]]
-    Reflect.defineProperty(target, key, attribute);
+    return Reflect.defineProperty(target, key, attribute);
   }
 };
 
@@ -48,7 +48,9 @@ obj.a = 'A';
 // defineProperty
 ```
 
-默认`Reflect.set`的receiver是指向target的, 但是当指向Proxy对象的时候, 会触发Proxy对象的defineProperty.
+留意两个拦截器里的 `return`。去掉它们，两行日志照样会打印，严格模式下的 `obj.a = 'A'` 却会抛出 `TypeError`。拦截器还得告诉调用方这次操作是否成功。
+
+`Reflect.set` 省略第四个参数时，receiver 默认是 target。这个例子把代理对象作为 receiver 传了进去，于是又看到了 `defineProperty` 的日志。
 
 既然`Reflect.set`内部调用了对象的内部方法`[[Set]]`, 那么可以猜测, 上面的情况中`[[Set]]`调用了receiver的内部方法`[[DefineOwnProperty]]`, 从而被Proxy截获.
 
@@ -56,13 +58,13 @@ obj.a = 'A';
 
 [关于`Reflect`的一些基础知识](https://es6.ruanyifeng.com/#docs/reflect)
 
-[`Reflect.set()`](https://tc39.es/ecma262/#sec-reflect.set)用于对象的属性[赋值](https://tc39.es/ecma262/#sec-assignment-operators-runtime-semantics-evaluation), 其会调用对象的内部方法`[[Set]]`, 需要注意要将其和[`Accessor Property`的`[[Set]]`](https://tc39.es/ecma262/#table-accessor-property-attributes)区分.
+[`Reflect.set()`](https://tc39.es/ecma262/#sec-reflect.set)用于对象的属性[赋值](https://tc39.es/ecma262/#sec-assignment-operators-runtime-semantics-evaluation), 其会调用对象的内部方法`[[Set]]`, 需要注意要将其和[`Accessor Property`的`[[Set]]`](https://tc39.es/ecma262/#table-accessor-property-attributes)区分.
 
 ![2020-10-03-02-01-30](https://image.fangbinwei.cn/FrontEnd/Javascript/ECMA/reflect_set/2020-10-03-02-01-30_71cc16ab.png)
 
 
 ## `[[Put]]`, `[[Set]]`
-规范中关于对象属性赋值的内容随着版本变化也有所不同, 在ES5中, 对象的属性赋值是调用对象的内部方法[`[[Put]]`](https://www.ecma-international.org/ecma-262/5.1/#sec-8.12.5), 但是在我当下最新的ES2020中, 已经使用内部方法`[[Set]]`, 主要是文字描述上的区别.
+在 ES5 中，给对象属性赋值会调用对象的内部方法 [`[[Put]]`](https://www.ecma-international.org/ecma-262/5.1/#sec-8.12.5)。写这篇文章时，我读的是 ES2020，这一步用的是 `[[Set]]`。
 
 ES5:
 
@@ -182,12 +184,12 @@ let handler = {
   set(target, key, value, receiver) {
     console.log('set');
     // receiver 指向obj
-    Reflect.set(target, key, value, receiver)
+    return Reflect.set(target, key, value, receiver);
   },
   defineProperty(target, key, attribute) {
     console.log('defineProperty');
     // 内部调用[[DefineOwnProperty]]
-    Reflect.defineProperty(target, key, attribute);
+    return Reflect.defineProperty(target, key, attribute);
   }
 };
 
@@ -197,7 +199,7 @@ obj.a = 'A';
 // defineProperty
 ```
 
-和之前提到的例子类似的, `Reflect.set`会通过`CreateDataProperty(Receiver, P, V)`, 从而执行`Receiver.[[DefineOwnProperty]](P, newDesc)`,  被Proxy对象`obj`的`defineProperty` trap拦截到.
+这里和前面那个空对象有一点区别。试一下 `Object.getOwnPropertyDescriptor(obj, 'a')`，会发现代理能读到 `p` 上已有的属性描述符。所以在 [OrdinarySetWithOwnDescriptor](https://262.ecma-international.org/11.0/#sec-ordinarysetwithowndescriptor) 这一步，直接调用的是 `Receiver.[[DefineOwnProperty]](P, valueDesc)`，更新已有的值。这就触发了代理对象 `obj` 的 `defineProperty` 拦截器。
 
 仔细回味一下, 我认为这是预期行为, 既然通过Proxy去赋值'a'属性, 而赋值操作内部调用`[[DefineOwnProperty]]`, 也就该触发Proxy对应的trap, 毕竟我们是通过Proxy去赋值的.
 

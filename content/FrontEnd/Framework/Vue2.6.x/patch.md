@@ -159,7 +159,7 @@ export const patch: Function = createPatchFunction({ nodeOps, modules })
 我们可以给custom directive提供相关钩子函数, 这些钩子函数就是在patch的过程中通过`baseModules`来调用的
 :::
 
-TODO: modules
+比如创建一个带 `class` 和 `ref` 的 div。给 DOM 写入 `class`、把元素登记到 `vm.$refs`，分别由两个模块完成。接下来的 `createPatchFunction` 会把它们的 `create` 钩子放进同一个数组。
 
 ## patch {#patch-2}
 
@@ -647,7 +647,9 @@ DOM元素对应的vnode, 则创建对应DOM元素, 并设置style scope
     }
   }
 ```
-接着创建div的子元素, 遍历`children`调用`createElm`, 并传入`parentElm`(`vnode.elm` class为`test`的div元素), 可见这是一个深度优先遍历的过程. 除此之外, `refElm`传`null` (因为不需要参考的元素, 直接appendChild往父元素中添加子元素就可以), 传入了`ownerArray`, `index`(作用暂且不讨论 TODO:)
+接着创建 div 的子元素。遍历 `children`，逐个调用 `createElm`。这里的 `parentElm` 就是 class 为 `test` 的 div，`refElm` 传 `null`，直接把子元素追加到末尾。
+
+最后两个参数 `children` 和 `i`，对应前面 `createElm` 的 `ownerArray` 和 `index`。如果这个 vnode 已经有了 `elm`，Vue 会先克隆一份 vnode，再把它写回 `children[i]`。这样，新建的 DOM 元素就不会覆盖原来那份 vnode 上的 `elm`。
 
 
 ```js

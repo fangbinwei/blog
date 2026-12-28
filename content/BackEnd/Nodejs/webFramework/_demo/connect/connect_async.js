@@ -1,21 +1,17 @@
-const indentString = require('indent-string')
 const connect = require('connect')
 const app = connect()
 
 app.use((req, res, next) => {
-  console.log('__proto__', res, Object.prototype.hasOwnProperty.call(res, 'end'))
-  console.log(indentString('->1 middleware', 0))
+  console.log('->1 middleware')
   next()
-  console.log(indentString('<-1 middleware after next', 0))
+  console.log('<-1 middleware after next')
 })
 
-app.use((req, res, next) => {
+app.use((req, res) => {
   setTimeout(() => {
-    console.log(indentString('->final middleware', 8))
+    console.log('        ->final middleware')
     res.end('hello')
   }, 100)
 })
 
-
-app.listen(3000)
-
+app.listen(4300, '127.0.0.1')

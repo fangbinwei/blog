@@ -1,6 +1,6 @@
 ---
 title: 音乐试听
-description: 选一处风景，听《潮汐之间》和《湖畔晨光》两首原创轻音乐。
+description: 选一处风景，听一段原创轻音乐。
 layout: listen
 ---
 
@@ -8,4 +8,8 @@ layout: listen
 import ListeningRoom from '../../.vitepress/theme/ListeningRoom.vue'
 </script>
 
-<ListeningRoom />
+<ListeningRoom>
+
+<!--@include: ../notes/sunset.md#listening-->
+
+</ListeningRoom>

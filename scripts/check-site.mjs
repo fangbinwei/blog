@@ -241,6 +241,13 @@ assert.ok(archive.querySelector('.filters').textContent.includes('文中演示')
 assert.ok(pages.get(sunset).querySelector('.sunset-study canvas'))
 assert.equal(pages.get(sunset).querySelectorAll('.sun-cue').length, 3)
 assert.ok(pages.get(sunset).querySelector('a[href="/?scene=headland"]'))
+const excerpt = listen.querySelector('.listening article')
+assert.equal(excerpt?.querySelector('a')?.getAttribute('href'), sunset)
+const paragraphs = [...excerpt.querySelectorAll('p')].map((p) => p.textContent.trim())
+assert.ok(
+  paragraphs.length && paragraphs.every((p) => p && pages.get(sunset).body.textContent.includes(p)),
+  'The listening room should include the published sunset excerpt'
+)
 assert.ok(pages.get(reflect).querySelector('.reflect-study input'))
 for (const path of [vue, tapable]) assert.ok(pages.get(path).querySelector('.code-study .controls'))
 assert.equal(pages.get(study).querySelectorAll('.prop-study canvas').length, 2)

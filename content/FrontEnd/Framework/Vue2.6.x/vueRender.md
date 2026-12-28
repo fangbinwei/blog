@@ -73,7 +73,7 @@ export function renderMixin (Vue: Class<Component>) {
 `vm.$createElement`也就是常说的h函数
 :::
 
-TODO:render_Proxy
+为什么这里写的是 `vm._renderProxy`？在 Vue 2.6.11 的生产环境里，它就是 `vm`。开发环境下如果浏览器支持原生 `Proxy`，[initProxy](https://github.com/vuejs/vue/blob/v2.6.11/src/core/instance/proxy.js#L65-L81) 会给实例包一层代理。比如模板里把属性名拼错了，渲染时访问到这个不存在的属性，Vue 就有机会给出提示。
 
 `render`有3个来源
 - 用户写的render函数

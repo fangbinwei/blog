@@ -93,6 +93,17 @@ function compression(req, res, next) {
 connect是express的基础, 它们middleware的实现原理相同. 早期的express中间件实现部分是直接引用了connect包, 后来express自己实现来中间件的逻辑, 实现方式和connect基本一致.
 
 ### connect示例
+
+正文保留了当时读 Connect 3.6.6 的笔记。想跟着跑一遍，可以用仓库里的[独立示例](https://github.com/fangbinwei/blog/tree/master/content/BackEnd/Nodejs/webFramework/_demo/connect)。在仓库根目录执行下面三行，再打开 `http://127.0.0.1:4300/foo` 看终端里的输出。
+
+```sh
+cd content/BackEnd/Nodejs/webFramework/_demo/connect
+npm ci
+node connect_sync.js
+```
+
+换一个例子前，先用 Ctrl+C 停掉上一个。下面先看一个最简单的服务器。
+
 ```js
 var connect = require('connect');
 var http = require('http');
@@ -110,46 +121,48 @@ app.use(function(req, res){
   res.end('Hello from Connect!\n'); // content-length达不到压缩的要求
 });
 
-http.createServer(app).listen(3000);
+http.createServer(app).listen(4300, '127.0.0.1');
 ```
 
 不同的功能分别对应各自的中间件.
 
 ### connect 中间件执行同步代码
 ```js
-const indentString = require('indent-string')
 const connect = require('connect')
 const app = connect()
 
 app.use((req, res, next) => {
-  console.log(indentString('->1 middleware', 0))
+  console.log('->1 middleware')
   next()
-  console.log(indentString('<-1 middleware after next', 0))
+  console.log('<-1 middleware after next')
 })
 
 app.use('/foo', (req, res, next) => {
-  console.log(indentString('->foo middleware', 8))
+  console.log('        ->foo middleware')
   res.end('foo')
 })
 
-app.listen(3000)
+app.listen(4300, '127.0.0.1')
 
 // output
 // /foo
-->1 middleware
-        ->foo middleware
-<-1 middleware after next
+// ->1 middleware
+//         ->foo middleware
+// <-1 middleware after next
 ```
 
-其实坦白说中间件是要实现类似如下的功能---- 函数的嵌套调用
+把上面这次同步调用展开，`next()` 做的事情就好理解了。
 ```js
-http.createServer(function app (req, res) {
-  fn1 (req, res) {
-    fn2 (req, res) {
-      fn3 (req, res) {}
-    }
-  }
-})
+function first(req, res) {
+  console.log('->1 middleware')
+  foo(req, res)
+  console.log('<-1 middleware after next')
+}
+
+function foo(req, res) {
+  console.log('        ->foo middleware')
+  res.end('foo')
+}
 ```
 
 #### 同步代码示例图1.0
@@ -187,7 +200,7 @@ app.use((req, res, next) => {
 //        ->final middleware
 ```
 ![](https://image.fangbinwei.cn/BackEnd/Nodejs/webFramework/1540155763_294155741.png)
-(middleware2 中的next()可有可无)
+这里最后一个中间件会在定时器里结束响应，不再调用 `next()`。
 
 异步代码执行的顺序, 不同于同步代码.
 
@@ -212,29 +225,26 @@ app.use(function (req, res, next) {
 });
 
 app.use(function onerror(err, req, res, next) {
-  // an error occurred!
+  res.statusCode = 500
+  res.end('Something went wrong')
 });
 ```
 
 #### 异步代码错误处理
 ```js
 app.use(function (req, res, next) {
-    fs.readFile("/file-does-not-exist", function (err, data) {
-        if (err) {
-          next(err); 
-        }
-        else {
-          //...
-        }
+  fs.readFile('/file-does-not-exist', function (err, data) {
+    if (err) return next(err)
+    res.end(data)
+  })
 })
 ```
-或者可以用promise包裹, 进行错误处理.
+要是等到定时器执行时才抛出错误，会怎么样？
 
 ```js
 app.use(function (req, res, next) {
-    setTimeout(() => {
-      throw new Error('test error')
-    }
+  setTimeout(() => {
+    throw new Error('test error')
   }, 100)
 });
 ```
@@ -244,8 +254,6 @@ app.use((req, res, next) => {
   setTimeout(() => {
     try {
       throw new Error('test error')
-      console.log(indentString('->final middleware', 8))
-      res.end('hello')
     } catch (err) {
       next(err)
     }
@@ -272,12 +280,15 @@ router.use('/child2', (req, res, next) => {
 
 app.use('/foo', router)
 
-http.createServer(app).listen(3000)
+http.createServer(app).listen(4300, '127.0.0.1')
 ```
 #### 路由嵌套的原理
 ![](https://image.fangbinwei.cn/BackEnd/Nodejs/webFramework/1540239367_1948215195.png)
 
 ### 代码演示, 解析前端发送的请求, content-type: application/json
+
+在刚才的示例目录运行 `node connect_body.js`，打开 `http://127.0.0.1:4301/home`。这个页面会往 `/foo` 发一段 JSON，再把响应显示出来。下面只看解析成功时数据是怎么传给下一个中间件的。
+
 ```js
 const connect = require('connect')
 const fs = require('fs')
@@ -291,6 +302,7 @@ app.use((req, res, next) => {
   if (type !== 'application/json') return next()
   let data = ''
 
+  req.setEncoding('utf8')
   req.on('data', (chunk) => {
     data += chunk
   })
@@ -314,7 +326,7 @@ app.use('/foo', (req, res, next) => {
   }))
 })
 
-app.listen(3001)
+app.listen(4301, '127.0.0.1')
 ```
 
 ### connect 总结
@@ -485,14 +497,7 @@ app.use(async (ctx, next) => {
 - express发展较久, 各种中间件应有尽有, 而且质量禁得起考验. koa的中间件数量相对来说没有express更丰富, 也许存在着需要自己造轮子, 或者已有轮子有bug的情况?
 
 #### 6.性能
-个人看法: 虽然koa2比express更轻量, 但是从express 的 callback style 到 koa 的Promise style, 会损失一部分性能
-
-暂无很有说服力的压力测试实验 
-
-网上有有些压力测试, 测试结果是koa2性能更好.
-
-> https://github.com/jkyberneees/ana#performance-comparison-framework-overhead
-> https://cnodejs.org/topic/5728267f3f27a7c841bcb88e
+当时我猜，从 Express 的回调换成 Koa 2 的 Promise，可能会损失一部分性能。看到的几组压测结果却是 Koa 2 更快。原来的对比页面已经找不到了，我手里也没有能复现的压测数据，这个问题先留着。
 
 ### koa总结
 1. 构建了ctx.request/response, 并没有改动原生的node req, res.
@@ -524,7 +529,6 @@ app.use(async (ctx, next) => {
 > https://juejin.im/post/5ad466d25188253edd4d898a
 > https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Statements/async_function
 > https://github.com/brunoyang/blog/issues/5
-> https://cnodejs.org/topic/5b9a5867ce9d14c2254dfa13
 > https://github.com/koajs/koa/issues/797
 > https://raygun.com/blog/koa-vs-express-2018/
 > https://medium.com/@kennykoch47/should-you-choose-koa-over-express-686b6bcc7b4d

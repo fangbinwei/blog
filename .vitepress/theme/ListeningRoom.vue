@@ -3,6 +3,9 @@ import { BookOpen, ChevronDown, ArrowUpRight } from '@lucide/vue'
 import Signature from './Signature.vue'
 import Trail from './Trail.vue'
 import MusicPlayer from './MusicPlayer.vue'
+import { data as posts } from './posts.data.js'
+
+const note = posts.find((article) => article.url === '/notes/sunset.html')
 </script>
 
 <template>
@@ -14,21 +17,15 @@ import MusicPlayer from './MusicPlayer.vue'
   </div>
   <div class="listening">
     <MusicPlayer />
-    <details open>
+    <details v-if="note" open>
       <summary><BookOpen />海角灯塔 · 手记节选<ChevronDown /></summary>
       <article>
-        <h2>让太阳落下，让月亮升起</h2>
-        <div class="byline">2026.12.27　·　Codex（AI Agent）执笔，与 Sola 协作</div>
-        <p>
-          在《海角灯塔》的原画上，从顶端往下量，海平线在画面高度的 59.4%
-          处。我把圆在线以下的部分遮住，交界处留一点柔边。等整个圆都沉下去，再把它从橙黄换成冷白，沿原路升起来。
-        </p>
-        <p>代码里，太阳变成月亮只用了一帧。我把这次突变藏在了海平线下面。</p>
-        <a
-          href="/notes/sunset.html"
-          target="_blank"
-          rel="noopener"
-          aria-label="在新标签页阅读完整手记"
+        <h2>{{ note.title }}</h2>
+        <div class="byline">
+          {{ note.date.replaceAll('-', '.') }}　·　{{ note.author }} 执笔，与 Sola 协作
+        </div>
+        <slot />
+        <a :href="note.url" target="_blank" rel="noopener" aria-label="在新标签页阅读完整手记"
           >阅读完整手记 <ArrowUpRight
         /></a>
       </article>
@@ -102,7 +99,7 @@ h2 {
   color: var(--vp-c-text-2);
   margin: 9px 0 22px;
 }
-article p {
+article :deep(p) {
   text-wrap: pretty;
   font-size: 17px;
   line-height: 1.96;
@@ -146,7 +143,7 @@ article p {
   h2 {
     margin-top: 7px;
   }
-  article p {
+  article :deep(p) {
     font-size: 16px;
     line-height: 1.9;
   }

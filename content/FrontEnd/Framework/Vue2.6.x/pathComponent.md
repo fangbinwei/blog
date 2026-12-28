@@ -849,7 +849,7 @@ initComponent(vnode, insertedVnodeQueue)
 
  `initComponent`另一个很重要的作用, 是将子组件patch得到的`vm.$el`赋值给`vnode.elm`(vnode是子组件在父组件中的placeholder). 这样, placeholder vnode也拿到了子组件vnode tree对应的DOM元素.
 
-TODO: setScope
+这也是为什么 `setScope` 要等到这里再调用。假如父组件用了 scoped CSS，Vue 可以把父组件的作用域标记加到子组件的根元素上。刚才那句 `vnode.elm = vnode.componentInstance.$el`，就让它拿到了要加标记的 DOM 元素。
 
 我们的例子中, 会执行`invokeCreateHooks`, 其作用在[patch章节](/FrontEnd/Framework/Vue2.6.x/patch.html#createelm)有提及. 我们的例子中, 往根组件注入`$refs.child1`就是在其中执行.
 
@@ -1265,12 +1265,12 @@ new Vue({
   </div>
   <button type="button" @click="count++">+</button>
   <button type="button" @click="count--">-</button>
-<template>
+</template>
 ```
 
-其[本质原因](https://github.com/vuejs/vue/issues/7088#issuecomment-357899727)是, Vue在数据变化后, 重新渲染视图的时候, 需要比对新老的virtual dom, 而目前的对比算法, 必须要求组件模板只有一个根节点
+这里说的是 Vue 2 的[单根节点限制](https://github.com/vuejs/vue/issues/7088#issuecomment-357899727)。回头看 `initComponent`，一个组件的占位 vnode 只记了一个 `elm`。父组件要移动这个子组件时，拿到这个根元素就可以了。假如允许多个并列的根元素，还得知道要一起移动的节点从哪里开始，到哪里结束。
 
-TODO: re-patch
+父组件重新渲染时怎样把变化传给子组件，接着看[嵌套组件场景](/FrontEnd/Framework/Vue2.6.x/reactivePatch.html#嵌套组件场景)。
 
 
 ### isPatchable

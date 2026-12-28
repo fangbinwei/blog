@@ -104,3 +104,25 @@ Vue.prototype._update = function (vnode: VNode, hydrating?: boolean) {
 
 
 ## 嵌套组件场景
+
+把上面的 div 抽成一个子组件。如果只改父组件的 `cls`，谁来更新这个 div？
+
+```js
+const Child = {
+  props: ['cls'],
+  render(h) {
+    return h('div', { class: this.cls }, ['child1'])
+  }
+}
+
+// 替换上面根组件里的 render
+function render(h) {
+  return h(Child, { props: { cls: this.cls } })
+}
+```
+
+这里有两次读取 `this.cls`。父组件读自己的 data，把值传下去。子组件读自己的 prop，用它来决定 div 的 class。两次读取分别发生在各自的渲染 Watcher 里。
+
+父组件的 `cls` 从 `test` 改成 `active`，父组件先重新渲染。对比新旧 vnode 时，Vue 发现还是同一个 `Child`，沿用原来的实例，通过 [prepatch](https://github.com/vuejs/vue/blob/v2.6.11/src/core/vdom/create-component.js#L51-L64) 把新的 prop 传给它。
+
+这时子组件的 `cls` 才发生变化，子组件的渲染 Watcher 也跟着入队。最后，真正把 `active` 写到 div 上的，是子组件这次 patch 里的 class 模块。

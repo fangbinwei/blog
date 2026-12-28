@@ -95,15 +95,16 @@ eval("//# sourceURL=webpack:///./src/hello.js?");
 |          └──hello.js
 ```
 
-> https://developers.google.com/web/tools/chrome-devtools/javascript/source-maps?hl=zh-cn
+> [在 Chrome DevTools 中使用 Source Maps](https://developer.chrome.com/docs/devtools/javascript/source-maps?hl=zh-cn)
 > https://www.thecssninja.com/demo/source_mapping/compile.html
 
 
 所以eval这种方式, 可以帮助我们在generated code的层面调试代码,
 
-如果`devtool: none`, 那我们连代码是属于哪个文件的提示信息也没有了, 只能认为判断, 因为, generated code 去掉eval, 那就可以认为是bundle code, 因为通过eval提供的模块化信息没了.
-:;:tip
-bundled code - You see all generated code as a big blob of code. You don't see modules separated from each other.
+如果关掉 `devtool`，上面这条由 `sourceURL` 提供的文件名提示也就没了。
+
+:::tip
+可以在 Chrome 的 Sources 面板里对比一下。使用 `eval` 时能单独打开 `hello.js`，关掉 `devtool` 后，就得在打包文件里找这段代码了。
 :::
 
 ## eval-cheap-source-map

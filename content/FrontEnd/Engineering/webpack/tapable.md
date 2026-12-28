@@ -404,10 +404,12 @@ tapableInstance.applyPluginsParallelBailResult('a', function(err, arg) {
 applyPluginsAsync***的方法, 虽说是针对注册的回调函数为异步的情况, 但是如果注册的回调函数是同步的, 也是适用的.
 :::
 ## 性能
-在tapable0.x中的代码中还有`applyPlugins0`,`applyPlugins1`等方法, 内部使用函数的`call`来代替`apply`来执行回调, 从而提升性能, [jsperf测试代码](https://jsperf.com/tapable)
+Tapable 0.x 里还有 `applyPlugins0`、`applyPlugins1` 等方法。参数个数确定时，直接用 `call` 执行回调，省去了准备参数数组这一步。当时的 jsPerf 测试页已经下线，这里只保留实现上的区别。
 
 ## 应用场景
-TODO:
+回到开头的插件。编译开始时，几个插件都想打日志，用 `applyPlugins` 按顺序通知一遍就行。要是问“这次要不要把编译结果写进文件”，情况就不同了。
+
+[webpack 3 的 Compiler](https://github.com/webpack/webpack/blob/v3.12.0/lib/Compiler.js#L217) 在写文件之前调用 `applyPluginsBailResult('should-emit', compilation)`。只要有一个插件返回了 `false`，后面的回调就不会再执行，这次也会跳过写文件。插件没有意见时，记得让它返回 `undefined`，否则后面的人连表态的机会都没有。
 
 ## 痛点
 tapable0.x代码重复度还是比较高的

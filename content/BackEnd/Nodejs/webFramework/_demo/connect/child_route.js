@@ -1,25 +1,17 @@
 const connect = require('connect')
-const http = require('http')
+const http = require('node:http')
 
 const router = connect()
 const app = connect()
 
-router.use('/child1', (req, res, next) => {
-  // res.end('<h1>child1</h1>')
-  console.log('child1')
-  next()
+router.use('/child1', (req, res) => {
+  res.end('<h1>child1</h1>')
 })
 
-router.use((req, res, next) => {
-  // res.end('<h1>child2</h1>')
-  console.log('child2')
-  next()
+router.use('/child2', (req, res) => {
+  res.end('<h1>child2</h1>')
 })
 
 app.use('/foo', router)
-app.use((req, res, next) => {
-  res.end('final')
-  console.log('final')
-})
 
-http.createServer(app).listen(3000)
+http.createServer(app).listen(4300, '127.0.0.1')

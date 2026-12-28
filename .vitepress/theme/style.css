@@ -236,9 +236,9 @@ footer a,
   --dusk-sky: #e2bbc0;
   --twilight-sky: #786479;
   --night-sky: #020f25;
-  --dusk-art: url('/dusk-summit.webp?v=2');
-  --day-art: url('/day-summit.webp?v=2');
-  --night-art: url('/night-summit.webp?v=2');
+  --dusk-art: url('/dusk-summit.webp?v=3');
+  --day-art: url('/day-summit.webp?v=3');
+  --night-art: url('/night-summit.webp?v=3');
   --horizon: 83%;
   --sky: var(--day-sky);
   --landscape: var(--day-art);
@@ -258,9 +258,9 @@ footer a,
   --dusk-sky: #d6b8be;
   --twilight-sky: #75607c;
   --night-sky: #001437;
-  --dusk-art: url('/dusk-rail.webp');
-  --day-art: url('/day-rail.webp');
-  --night-art: url('/night-rail.webp');
+  --dusk-art: url('/dusk-rail.webp?v=3');
+  --day-art: url('/day-rail.webp?v=3');
+  --night-art: url('/night-rail.webp?v=3');
 }
 :root[data-scene='air'] {
   --horizon: 88%;
@@ -268,9 +268,9 @@ footer a,
   --dusk-sky: #d6b2ad;
   --twilight-sky: #6d586f;
   --night-sky: #03152e;
-  --dusk-art: url('/dusk-air.webp?v=2');
-  --day-art: url('/day-air.webp?v=2');
-  --night-art: url('/night-air.webp?v=2');
+  --dusk-art: url('/dusk-air.webp?v=3');
+  --day-art: url('/day-air.webp?v=3');
+  --night-art: url('/night-air.webp?v=3');
 }
 :root[data-scene='headland'] {
   --horizon: 85%;
@@ -278,9 +278,9 @@ footer a,
   --dusk-sky: #e6b6ad;
   --twilight-sky: #786077;
   --night-sky: #07162b;
-  --dusk-art: url('/dusk-headland.webp?v=2');
-  --day-art: url('/day-headland.webp?v=2');
-  --night-art: url('/night-headland.webp?v=2');
+  --dusk-art: url('/dusk-headland.webp?v=3');
+  --day-art: url('/day-headland.webp?v=3');
+  --night-art: url('/night-headland.webp?v=3');
 }
 :root:not(.dark) .actions a:not(.primary) {
   color: #102d46;

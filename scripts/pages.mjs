@@ -1,7 +1,9 @@
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { fileURLToPath } from 'node:url'
 import { parseHTML } from 'linkedom'
 import { projects } from '../.vitepress/theme/site.js'
 import { buildMarks } from './marks.mjs'
+import { publicFiles } from './public-files.mjs'
 
 // Mirror only. Keep preview-specific headers out of normal OSS builds.
 const output = new URL('../.vitepress/pages-mirror/', import.meta.url)
@@ -21,8 +23,12 @@ let html = (await readFile(studies, 'utf8'))
   .replace('<!--signature-->', signature)
 const types = { webp: 'image/webp', svg: 'image/svg+xml', woff2: 'font/woff2' }
 const assets = new Set(html.match(/\.{1,2}\/[^"'()\s]+\.(?:webp|svg|woff2)/g))
+const publicPath = '../../content/public/'
 for (const path of assets) {
-  const data = await readFile(new URL(path, studies), 'base64')
+  const entry = path.startsWith(publicPath)
+    ? new URL(path.slice(publicPath.length), output)
+    : new URL(path, studies)
+  const data = await readFile(entry, 'base64')
   html = html.replaceAll(path, `data:${types[path.split('.').at(-1)]};base64,${data}`)
 }
 await mkdir(new URL('scenes/blender/', output), { recursive: true })
@@ -32,3 +38,4 @@ if (!projects.length) {
   // Retired Pages URLs can still serve cached HTML after the file is removed.
   await writeFile(new URL('_redirects', output), '/projects / 302\n/projects/* / 302\n')
 }
+publicFiles(fileURLToPath(output))

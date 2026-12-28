@@ -85,7 +85,7 @@ for (const scene of ['rail', 'air']) {
     for (const time of ['day', 'night']) {
       const path =
         layer === activeLayer
-          ? `content/public/${time}-${scene}.webp`
+          ? `.vitepress/pages-mirror/${time}-${scene}.webp`
           : `design/studies/${time}-${scene}${layer === 'paint' ? '-paint' : ''}.webp`
       const image = gallery.querySelector(`#${scene} .${layer} img.${time}`)
       const bytes = await readFile(new URL('../' + path, import.meta.url), 'base64')

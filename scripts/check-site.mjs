@@ -1,21 +1,20 @@
-import { readFileSync, readdirSync } from 'node:fs'
-import { join, relative, resolve } from 'node:path'
+import { readFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import assert from 'node:assert/strict'
 import tracks from './tracks.json' with { type: 'json' }
 import { parseHTML } from 'linkedom'
+import sharp from 'sharp'
+import { placements } from './sign-panoramas.mjs'
 import legacy from '../tests/legacy.json' with { type: 'json' }
 import { apps, guide, projects, featuredTools, github, mark } from '../.vitepress/theme/site.js'
 import { sceneImage, scenes } from '../.vitepress/theme/scenes.mjs'
 import { createRetriever } from '../.vitepress/theme/retrieve.mjs'
 import legacyImages from '../.vitepress/legacyImages.json' with { type: 'json' }
+import { publicFiles } from './public-files.mjs'
 
 const root = resolve('.vitepress/dist')
-const files = new Set(
-  readdirSync(root, { recursive: true, withFileTypes: true })
-    .filter((f) => f.isFile())
-    .map((f) => '/' + relative(root, join(f.parentPath, f.name)).replaceAll('\\', '/'))
-)
+const files = publicFiles(root)
 const read = (file) => readFileSync(join(root, file), 'utf8')
 const origin = 'https://blog.solaz.top'
 const pages = new Map()
@@ -92,6 +91,21 @@ for (const { id } of scenes) {
     const image = sceneImage(phase, id)
     const thumbnail = sceneImage(phase, id, true)
     assert.ok(css.includes(image), image)
+    // Ensure the mark survives WebP encoding on the intended surface.
+    // Recompression alone should not create this many high-contrast pixels.
+    const { x, y } = placements[id]
+    const patch = { left: x - 24, top: y - 16, width: 48, height: 32 }
+    const [source, signed] = await Promise.all(
+      ['content/public', root].map((dir) =>
+        sharp(join(dir, new URL(image, origin).pathname))
+          .extract(patch)
+          .greyscale()
+          .raw()
+          .toBuffer()
+      )
+    )
+    const strokes = signed.filter((value, i) => Math.abs(value - source[i]) > 18)
+    assert.ok(strokes.length >= 100, 'Missing or faded fbw signature: ' + image)
     // The release job derives each thumbnail URL from the compiled stylesheet.
     assert.equal(thumbnail, '/scenes' + image)
     for (const asset of [image, thumbnail])

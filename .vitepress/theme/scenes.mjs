@@ -12,7 +12,7 @@ export const intervals = [1, 6, 24, 168]
 
 // Match the CSS request even if a browser has cached an older render.
 export function sceneImage(phase, id, thumbnail = false) {
-  return `${thumbnail ? '/scenes/' : '/'}${phase}-${id}.webp${id === 'rail' ? '' : '?v=2'}`
+  return `${thumbnail ? '/scenes/' : '/'}${phase}-${id}.webp?v=3`
 }
 
 // A change to the propeller sheet layout requires a fresh URL and matching GLSL.

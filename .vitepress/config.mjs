@@ -3,6 +3,7 @@ import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { listPosts } from './posts.mjs'
 import { mark, projects } from './theme/site.js'
+import { signPanoramas } from '../scripts/sign-panoramas.mjs'
 import { sceneBoot } from './sceneBoot.mjs'
 import legacyImages from './legacyImages.json' with { type: 'json' }
 
@@ -61,6 +62,7 @@ export default defineConfig({
     transformItems: (items) => items.filter((i) => !archived.has(i.url))
   },
   async buildEnd({ outDir }) {
+    await signPanoramas(outDir)
     const posts = await createContentLoader('**/*.md', { transform: listPosts }).load()
     const items = posts
       .map(

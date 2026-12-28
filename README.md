@@ -76,6 +76,8 @@ cover:
 - [头图对比页](design/scenes.html)是独立的 HTML 文件，内嵌每款头图的电脑、手机及昼夜截图，可以离线查看。Cloudflare Pages 构建时复制到 `/scenes/`，与同域名的博客共用头图偏好。修改头图或首页文案后需更新文件中的截图。
 - [海岸列车和云上航行的 Blender 对比页](design/studies/index.html)独立展示候选稿，支持日夜、原画对照和标题预览，无需修改首页换景设置。`npm run pages:build` 将八张底图、字体和图标打进单个 `.vitepress/pages-mirror/scenes/blender/index.html`，可离线打开。公开预览路径为 `/scenes/blender/`。
 - 每组场景在 `content/public/` 中有白天、黄昏、夜晚三张 3∶1 的 WebP 底图。`sceneImage()` 生成底图和 `scenes/` 下的缩略图地址。首屏先显示当前时段的底图，WebGL 按动画需要加载纹理，打开换景面板时再请求缩略图。场景名称和日月位置在 `.vitepress/theme/scenes.mjs` 中，移动端裁切在 `style.css` 的 `.panorama` 中调整。插画提示词、Blender 源码和缩略图制作方式见[头图记录](artwork.md)。
+- 构建时，[签名脚本](scripts/sign-panoramas.mjs)把手写 [fbw](design/fbw.svg) 合入四个场景的白天、黄昏和夜晚发布图。落款分别在灯塔两扇窗之间、山岩、飞艇船壳和列车侧面。`content/public/` 保留未落款的原稿和缩略图，开发服务器用于制作原稿，`npm run build` 后用 `npm run preview` 查看发布效果。替换底图时核对落款坐标，并同步更新 `sceneImage()` 与两份样式表的版本号。
+- 发布前会检查 OSS 和 Pages 两套产物，拦截常见的建模文件、Python 脚本和源码映射。浏览器端仍可查看图片和 WebGL 动画代码。灯塔的视差由 216 × 72 格的平面网格近似实现，深度由着色器按画面位置估算。Blender 建模脚本保存在公开仓库的 `design/blender/`。
 - `Trail.vue` 在头图进入视口后按需加载 `trail.js` 和 WebGL 2 着色器，限制帧率与画布尺寸。切到后台、滚出视口或手动暂停时停止动画。系统偏好减少动态效果、浏览器报告节省流量或内存不超过 2 GB 时默认暂停。WebGL 不可用时保留对应时段的静态插画。
 - 《云上航行》播放时才加载船身蒙版、云层、桨叶、风车和旗帜的三张 WebP，切走后释放对应纹理。其余三景的草穗、车窗反光、浪花、炊烟、河面流光和山雾由着色器生成。素材制作见[飞艇动画](artwork.md#飞艇动画)。
 - 桌面鼠标进入头图时，`camera.mjs` 控制镜头缓动。`trail.vert` 用 `relief` 描述远山、河谷与前景的相对深度，用 `project` 控制平移、俯仰、偏航和取景余量。插画、粒子与河面高光共用投影。鼠标移开或滚动页面后镜头回正。系统启用减少动态效果时不触发视差。

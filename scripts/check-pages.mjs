@@ -14,7 +14,7 @@ async function request(path, status = 200) {
   return response
 }
 
-for (const path of ['/', '/listen/', '/guide/', '/feed.xml', '/sitemap.xml', '/scenes/']) {
+for (const path of ['/', '/listen/', '/guide/', '/feed.xml', '/sitemap.xml']) {
   await (await request(path)).arrayBuffer()
 }
 for (const { id } of scenes) {
@@ -55,42 +55,11 @@ for (const [name, width, height] of [
     assert.equal(bytes.readUInt16LE(28), height, path)
   }
 }
-// The mark comparison is self-contained, including the production signature and all eight skies.
-const marks = parseHTML(await (await request('/marks/')).text()).document
-for (const id of ['fold', 'turn', 'swallow', 'flight', 'cap', 'crescent'])
-  assert.ok(marks.querySelector('defs #' + id + ' path'), id)
-const signature = marks.querySelector('.sign svg path')?.getAttribute('d')
-assert.ok(signature)
-assert.equal(marks.querySelector('header .brand').textContent.trim(), '')
-const skies = JSON.parse(marks.querySelector('#landscapes').textContent)
-assert.deepEqual(
-  skies.map((scene) => scene.id),
-  scenes.map((scene) => scene.id)
-)
-for (const scene of skies)
-  for (const phase of ['day', 'night'])
-    assert.equal(Buffer.from(scene[phase], 'base64').toString('ascii', 8, 12), 'WEBP')
-// The portable HTML must include both lighting passes and both original paintings.
-const study = await (await request('/scenes/blender/')).text()
-const { document: gallery } = parseHTML(study)
-assert.ok(gallery.querySelector('header .logo svg #sola'))
-assert.equal(gallery.querySelector('header .logo').textContent.trim(), '头图预览')
-assert.equal(
-  gallery.querySelector('#overlay').content.querySelector('.copy svg path')?.getAttribute('d'),
-  signature
-)
-for (const scene of ['rail', 'air']) {
-  const activeLayer = scene === 'rail' ? 'paint' : 'render'
-  for (const layer of ['render', 'paint']) {
-    for (const time of ['day', 'night']) {
-      const path =
-        layer === activeLayer
-          ? `.vitepress/pages-mirror/${time}-${scene}.webp`
-          : `design/studies/${time}-${scene}${layer === 'paint' ? '-paint' : ''}.webp`
-      const image = gallery.querySelector(`#${scene} .${layer} img.${time}`)
-      const bytes = await readFile(new URL('../' + path, import.meta.url), 'base64')
-      assert.ok(image?.getAttribute('src') === 'data:image/webp;base64,' + bytes, path)
-    }
+for (const base of ['/marks', '/scenes', '/scenes/blender']) {
+  for (const suffix of ['', '/', '/index', '/index.html']) {
+    const path = base + suffix
+    const redirect = await request(path, 302)
+    assert.equal(redirect.headers.get('location'), '/', path)
   }
 }
 if (projects.length) {

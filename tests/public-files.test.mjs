@@ -5,16 +5,22 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { publicFiles } from '../scripts/public-files.mjs'
 
-function scan(name, text = '') {
+function scan(name, text = '', dir = 'assets') {
   const root = mkdtempSync(join(tmpdir(), 'sola-site-'))
   try {
-    mkdirSync(join(root, 'assets'))
-    writeFileSync(join(root, 'assets', name), text)
+    mkdirSync(join(root, dir), { recursive: true })
+    writeFileSync(join(root, dir, name), text)
     return publicFiles(root)
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
 }
+
+test('keep comparison pages out of both builds without blocking scene thumbnails', () => {
+  for (const dir of ['marks', 'scenes', 'scenes/blender'])
+    assert.throws(() => scan('index.html', '', dir), /Unexpected gallery page/)
+  assert.ok(scan('dusk-rail.webp', '', 'scenes').has('/scenes/dusk-rail.webp'))
+})
 
 test('both builds reject authoring files, models and standalone source maps', () => {
   for (const name of [

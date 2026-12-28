@@ -30,6 +30,7 @@ const scenes = read(css)
   .match(/\/(?:day|dusk|night)-[\w-]+\.webp(?:\?v=\d+)?/g)
 if (!scenes?.some((path) => path.startsWith('/dusk-')))
   throw new Error('Missing dusk hero images in ' + css)
+const retired = new Set(mirror ? ['/marks/', '/scenes/', '/scenes/blender/'] : [])
 const paths = new Set([
   '/',
   '/guide/',
@@ -41,7 +42,7 @@ const paths = new Set([
   '/feed.xml',
   '/sitemap.xml',
   '/robots.txt',
-  ...(mirror ? ['/marks/'] : []),
+  ...retired,
   mark,
   favicon,
   touch,
@@ -75,7 +76,7 @@ async function verifySeek(url, expected) {
 
 async function verify(path) {
   const file = path.endsWith('/') ? path + 'index.html' : path
-  const expected = read(file)
+  const expected = retired.has(path) ? null : read(file)
   if (
     !mirror &&
     file.endsWith('.html') &&
@@ -89,6 +90,12 @@ async function verify(path) {
       const response = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(20_000) })
       // fetch decodes CDN compression before we compare the bytes.
       const actual = Buffer.from(await response.arrayBuffer())
+      if (retired.has(path)) {
+        const location = response.headers.get('location')
+        if (response.status !== 302 || !location || new URL(location, url).href !== origin + '/')
+          throw new Error('Expected a redirect to the homepage')
+        return
+      }
       if (response.status !== 200) throw new Error('HTTP ' + response.status)
       const robots = response.headers.get('x-robots-tag') || ''
       const mime = response.headers.get('content-type')?.split(';')[0].trim()

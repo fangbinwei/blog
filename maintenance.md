@@ -19,7 +19,7 @@ date: "2026-12-27"
 
 ## 接入内容
 
-- 应用、开源项目及显示开关由[站点配置](.vitepress/theme/site.js)管理。替换图标 [mark.svg](content/public/mark.svg) 时递增配置中的版本号。替换旧图床文件时核对[图片尺寸](.vitepress/legacyImages.json)。
+- 应用、开源项目及显示开关由[站点配置](.vitepress/theme/site.js)管理。更换站点图标时同步检查 [SVG](content/public/mark.svg)、[浏览器图标](content/public/favicon.ico) 和[手机主屏幕图标](content/public/apple-touch-icon.png)，递增配置中的 `iconVersion`。替换旧图床文件时核对[图片尺寸](.vitepress/legacyImages.json)。
 - 只导入已审核的 Inkpress 公开索引。撤回笔记后重新导入并构建，完全移除时把 `.vitepress/notes.json` 还原为空数组。
 
 ```sh
@@ -38,6 +38,7 @@ npm run check
 - 升级 VitePress 或 LinkeDOM 时先尝试移除 [package.json](package.json) 中对应的 `overrides`，复测冷启动、搜索、构建和 Pages 路由。
 - 本地运行 `npm run pages:build`、`npm run pages:preview`，再开一个终端执行 `npm run pages:check`。测试 [OSS 发布脚本](scripts/publish_oss.py)用 `python3 -B -m unittest discover -s tests`。
 - [发布工作流](.github/workflows/check.yml)在 `BLOG_PUBLISH=true` 时从 `master` 发布。先预检 OSS，再发布并验证 [Pages 镜像](https://blog.nicelittle.app/)，最后更新 [OSS 主站](https://blog.solaz.top/)。镜像带有 `noindex`，主站使用 `.vitepress/dist`。单端重试可在 [Actions](https://github.com/fangbinwei/blog/actions/workflows/check.yml) 手动选择 `pages` 或 `oss`。
+- [旧域名](https://blog.fangbinwei.cn/)由 GitHub Pages 的 `gh-pages` 分支提供静态跳转。主站发布不更新这个分支。迁移域名前先核对旧文章链接和章节定位。
 - OSS 凭据仅需目标对象的读写权限。Cloudflare 的 Pages Write 涵盖账户下所有 Pages 项目，首次配置的令牌于 2027-12-27 到期。请提前在 Cloudflare 和 GitHub 的 `production` 环境轮换。
 
 ## 回退

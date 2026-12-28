@@ -23,6 +23,8 @@ export function publicFiles(root) {
     if (entry.isDirectory()) continue
     const file = join(entry.parentPath, entry.name)
     const path = '/' + relative(root, file).replaceAll('\\', '/')
+    if (/^\/(marks|scenes)(?:\/.*)?\.html$/i.test(path))
+      throw Error('Unexpected gallery page: ' + path)
     if (entry.isSymbolicLink() || source.test(path)) throw Error('Unexpected public asset: ' + path)
     if (!entry.isFile()) continue
     if (/\.(?:[cm]?js|css|html)$/i.test(path)) {

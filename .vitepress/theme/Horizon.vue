@@ -20,6 +20,15 @@
           <stop stop-color="#ffd897" stop-opacity="0" />
           <stop offset="1" stop-color="#ffd897" stop-opacity=".28" />
         </linearGradient>
+        <linearGradient id="sola-evening" x1="0" x2="0" y1="0" y2="1">
+          <stop stop-color="#ffce70" />
+          <stop offset="1" stop-color="#e77756" />
+        </linearGradient>
+        <radialGradient id="sola-glow">
+          <stop stop-color="#ffcc73" stop-opacity=".82" />
+          <stop offset=".4" stop-color="#ffa772" stop-opacity=".35" />
+          <stop offset="1" stop-color="#ffa185" stop-opacity="0" />
+        </radialGradient>
         <path
           id="sola-fir"
           d="M0-44l2 9-1-1 4 8-3-1 5 9-4-1 5 7-4-1 6 9-5-2 6 7-10-3v4h-2v-4l-9 3 5-7-5 2 6-9-4 1 5-8-4 2 5-9-3 1 4-8-1 1z"
@@ -48,7 +57,7 @@
             d="M98 130h55m12 0h16m166-7h43m91 12h107m9 0h12m56 18h19m26-10h53m-6-18h35m22 11h16m-92 25h76m29-14h13m-1-8h30m-21-14h49m33 8h22m-17 18h47m8-26h10m-55 37h23"
           />
           <path
-            class="shine"
+            class="reflection"
             opacity=".53"
             d="M893 120h46l-33 1 18 1h-25l8-1zm12 5h36l-10 1h-27l-8 1h-10zm5 5h23l-18 1h-14zm-34 6h56l-33 1h-20zm25 4h51l-31 2h-12l5-1zm-6 9h30l-14 2h-12zm-17 7h17l-10 1z"
           />
@@ -58,14 +67,26 @@
           d="M0-4C.3-.8.7-.3 3.4 0 .7.3.3.8 0 4-.3.8-.7.3-3.4 0-.7-.3-.3-.8 0-4"
         />
       </defs>
-      <g class="day">
-        <circle cx="916" cy="51" r="24" fill="#efb85b" opacity=".07" />
-        <circle cx="916" cy="51" r="14" fill="#edb155" opacity=".58" />
-        <path
-          opacity=".62"
-          d="M976 45q5-2 9 2 2-6 9-6-7 2-9 9-3-4-9-5m24-12q4 0 6 2 2-4 7-4-5 2-7 6zM965 59q4-2 6 0 2-4 7-4-4 1-6 6z"
-        />
+      <ellipse class="dusk sun" cx="916" cy="51" rx="186" ry="76" fill="url(#sola-glow)" />
+      <g class="skyline">
+        <g class="day sun">
+          <circle cx="916" cy="51" r="24" fill="#efb85b" opacity=".07" />
+          <circle cx="916" cy="51" r="14" fill="#edb155" opacity=".58" />
+        </g>
+        <g class="dusk sun">
+          <circle cx="916" cy="51" r="20" fill="url(#sola-evening)" />
+          <path
+            fill="#ffefd2"
+            opacity=".62"
+            d="M843 52q29-3 38-1l8-1 20 3h-48zm87-9 25-3 11 1 26 2z"
+          />
+        </g>
       </g>
+      <path
+        class="birds"
+        opacity=".62"
+        d="M976 45q5-2 9 2 2-6 9-6-7 2-9 9-3-4-9-5m24-12q4 0 6 2 2-4 7-4-5 2-7 6zM965 59q4-2 6 0 2-4 7-4-4 1-6 6z"
+      />
       <g class="night" fill="#ffe3ab">
         <path d="M917 35a16 16 0 1 0 14 25 15 15 0 0 1-14-25" opacity=".84" />
         <g opacity=".52">
@@ -151,12 +172,18 @@
           <circle cy="-31" r="4.6" fill="#e5aa47" />
           <rect x="-2" y="-27" width="8" height="12" rx="2" fill="#715540" />
           <path d="M-1-23h6" stroke="#d09e60" />
+          <circle class="dusk" cx="-7.5" cy="-10" r="10" fill="url(#sola-glow)" />
           <circle class="shine" cx="-7.5" cy="-10" r="2.1" />
         </g>
       </g>
 
       <g class="scene headland">
         <use href="#sola-sea" />
+        <path
+          class="dusk"
+          fill="#fff2be"
+          d="M897 117h38l-10 2h-21zm-12 6h40l-15 2h-11zm28 5h28l-8 1h-14zm-18 6h36l-15 2h-13zm10 9h27l-8 2h-12zm-17 8h20l-12 1z"
+        />
         <path fill="url(#sola-beam)" class="night" d="M1118 45L960 36v31l158-19z" />
         <g opacity=".32">
           <path
@@ -178,6 +205,7 @@
             d="M-11 0l5-47H6l5 47h-4L4-44h-8L-8 0ZM-9-9l1-8H8l1 8zM-7-31l1-8H6l1 8zM-10-46v-3h20v3L6-43H-6ZM-9-60l8-6v-5h2v5l8 6z"
           />
           <path class="line" d="M-10-49v-4h20v4m-16 0v-11H6v11m-8-10v8m4-8v8" />
+          <circle class="dusk" cy="-55" r="15" fill="url(#sola-glow)" />
           <path class="shine" d="M-2-59h4v7h-4zM-2-27h3v5h-3zM-2-6h4v6h-4z" />
           <path opacity=".78" d="M15 1v-16l12-8h24l11 9H50V1Z" />
           <path class="paper" d="M16 1v-15l10-7 9 7V1Z" />
@@ -192,6 +220,13 @@
 
       <g class="scene rail">
         <use href="#sola-sea" />
+        <g class="dusk">
+          <path opacity=".14" d="M613 117l52-9 42-13 28 12 38 3 21 6z" />
+          <path
+            fill="#fff2be"
+            d="M735 118h41l-12 2h-20zm8 6h26l-6 1h-16zm-14 4h38l-8 2h-11zm18 6h22l-8 2h-9zm-14 5h14l-3 1h-8z"
+          />
+        </g>
         <path
           opacity=".12"
           d="M-1800 79L-13 74 48 92 153 96 220 122H-1800ZM936 132l76-23 33-3 69-36 49-8 26-13 38 7 48-20 39-2 111-31 1975 34v125Z"
@@ -317,6 +352,9 @@
 .shine {
   fill: var(--light);
 }
+.reflection {
+  fill: var(--glint, var(--light));
+}
 .window {
   fill: var(--glass);
 }
@@ -339,8 +377,53 @@
   --glass: #ffdb93;
   --carriage: #655852;
 }
+:root[data-sky='dusk'] .horizon {
+  --light: #ffe293;
+  --glass: #ffdf9d;
+  --carriage: #785855;
+  --glint: #e99459;
+}
+:root[data-sky='dusk'] .river {
+  fill: #ffe7b5;
+}
+:root[data-sky='dusk'][data-scene='rail'] .horizon {
+  --glint: transparent;
+}
+/* Trace only the ridgeline behind the sun. Matching path commands let scenes interpolate. */
+.horizon {
+  --sunset-x: -4px;
+  --sunset-y: 25px;
+  --ridge: path('M640 0H1040V78H942Q926 83 910 88Q896 84.5 882 81H640Z');
+}
+:root[data-scene='headland'] .horizon {
+  --sunset-x: 0px;
+  --sunset-y: 55px;
+  --ridge: path('M640 0H1040V117H942Q926 117 910 117Q896 117 882 117H640Z');
+}
+:root[data-scene='rail'] .horizon {
+  --sunset-x: -160px;
+  --sunset-y: 47px;
+  --ridge: path('M640 0H1040V116H794Q783.5 113 773 110Q754 108.5 735 107H640Z');
+}
+:root[data-scene='air'] .horizon {
+  --sunset-x: 0px;
+  --sunset-y: 29px;
+  --ridge: path('M640 0H1040V105H969Q939 90 912 90Q885 90 855 105H640Z');
+}
+.skyline {
+  clip-path: var(--ridge) view-box;
+}
+:root[data-sky='dusk'] .sun {
+  transform: translate(var(--sunset-x), var(--sunset-y));
+}
+.dark .sun {
+  transform: translate(var(--sunset-x), 88px);
+}
 .scene,
+.dusk,
 .night,
+:root[data-sky='dusk'] .day,
+.dark .birds,
 .dark .day {
   visibility: hidden;
   opacity: 0;
@@ -349,17 +432,37 @@
 :root[data-scene='headland'] .headland,
 :root[data-scene='air'] .air,
 :root[data-scene='rail'] .rail,
+:root[data-sky='dusk'] .dusk,
 .dark .night {
   visibility: visible;
   opacity: 1;
 }
 @media (prefers-reduced-motion: no-preference) {
+  .horizon {
+    transition: color 0.54s;
+  }
+  .skyline {
+    transition: clip-path 0.75s;
+  }
+  .paper,
+  .river,
+  .shine,
+  .window,
+  .carriage,
+  .reflection {
+    transition:
+      fill 0.54s,
+      opacity 0.54s;
+  }
   .scene,
+  .birds,
   .day,
+  .dusk,
   .night {
     transition:
       opacity 0.54s,
-      visibility 0.54s;
+      visibility 0.54s,
+      transform 0.75s;
   }
 }
 </style>

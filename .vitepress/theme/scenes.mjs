@@ -43,26 +43,32 @@ export function resolveScene(ids, periods, stored, preview, now, random = Math.r
   return { id, hours, until: now + duration }
 }
 
-// Shared with the pre-paint script. A temporary choice is valid only for this
-// local half-day, even across midnight, a sleeping tab or a clock change.
-export function resolveSky(value, now) {
-  if (value === 'fixed-dark' || value === 'fixed-light')
-    return { night: value === 'fixed-dark', auto: false, temporary: false, until: Infinity, value }
+export const skyNames = { day: '白天', dusk: '黄昏', night: '夜晚' }
+export const skyModes = { day: 'light', dusk: 'dusk', night: 'dark' }
 
+// Stringified into the head. Preserve the original light/dark storage keys.
+// A shared preview changes just this view, leaving the reader's clock intact.
+export function resolveSky(value, now, search = '', storage = skyModes) {
+  const phases = Object.keys(storage)
   const hour = now.getHours()
-  const night = hour < 6 || hour >= 18
+  const current = hour < 6 || hour >= 19 ? 'night' : hour < 17 ? 'day' : 'dusk'
   const boundary = new Date(now)
-  boundary.setHours(hour < 6 ? 6 : hour < 18 ? 18 : 30, 0, 0, 0)
+  boundary.setHours(hour < 6 ? 6 : hour < 17 ? 17 : hour < 19 ? 19 : 30, 0, 0, 0)
   const until = boundary.getTime()
-  const opposite = night ? 'light' : 'dark'
-  const choice = opposite + '@' + until
-  // Bare light/dark are also the old unbounded preferences. Date them once.
-  const temporary = value === opposite || value === choice
+  const locked = phases.find((phase) => value === 'fixed-' + storage[phase])
+  const choice = phases.find(
+    (phase) => value === storage[phase] || value === storage[phase] + '@' + until
+  )
+  const temporary = !!choice && choice !== current
+  const preview = new URLSearchParams(search).get('sky')
+  const phase = phases.includes(preview) ? preview : locked || choice || current
   return {
-    night: temporary ? !night : night,
-    auto: true,
+    phase,
+    night: phase === 'night',
+    auto: !locked,
     temporary,
-    until,
-    value: temporary ? choice : 'clock'
+    until: locked ? Infinity : until,
+    value: locked ? value : temporary ? storage[choice] + '@' + until : 'clock',
+    preview: phases.includes(preview)
   }
 }

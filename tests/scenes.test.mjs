@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { runInNewContext } from 'node:vm'
-import { readFileSync, existsSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { sceneBoot } from '../.vitepress/sceneBoot.mjs'
 import {
   sceneIds,
@@ -28,6 +28,15 @@ test('the propeller and mill frames fit the shipped transparent WebP', () => {
   assert.ok(((2 * 24) / 6) * (100 + 76) <= height)
 })
 
+function dimensions(path) {
+  const data = readFileSync(new URL('../content/public' + path, import.meta.url))
+  assert.equal(data.toString('ascii', 8, 12), 'WEBP', path)
+  const format = data.toString('ascii', 12, 16)
+  if (format === 'VP8X') return [data.readUIntLE(24, 3) + 1, data.readUIntLE(27, 3) + 1]
+  assert.equal(format, 'VP8 ', path)
+  return [data.readUInt16LE(26), data.readUInt16LE(28)]
+}
+
 test('panoramas, WebGL and inner-page landscapes share assets and sun positions', () => {
   const theme = new URL('../.vitepress/theme/', import.meta.url)
   const styles = readFileSync(new URL('style.css', theme), 'utf8')
@@ -37,11 +46,14 @@ test('panoramas, WebGL and inner-page landscapes share assets and sun positions'
     const palette = atmosphere.split(selector)[1]?.split('}')[0] || ''
     assert.ok(palette.includes(`--sun-x: ${orbit[0] * 100}%`), id)
     assert.ok(palette.includes(`--sun-y: ${orbit[1] * 100}%`), id)
-    for (const phase of ['day', 'night']) {
+    const size = dimensions(sceneImage('day', id))
+    assert.equal(size[0], 3 * size[1], id)
+    for (const phase of ['day', 'dusk', 'night']) {
       const url = sceneImage(phase, id)
       assert.ok(styles.includes(`--${phase}-art: url('${url}')`), url)
-      for (const asset of [url, sceneImage(phase, id, true)])
-        assert.ok(existsSync(new URL('../content/public' + asset, import.meta.url)), asset)
+      assert.deepEqual(dimensions(url), size, url)
+      const thumbnail = sceneImage(phase, id, true)
+      assert.deepEqual(dimensions(thumbnail), [480, 240], thumbnail)
     }
   }
 })
@@ -127,48 +139,97 @@ test('boot selects once, preserves fixed IDs and ignores malformed or expired se
   const session = boot('', blocked).dataset
   assert.equal(JSON.parse(session.sessionScene).id, session.scene)
   assert.equal(boot('?scene=summit', blocked).dataset.scene, 'summit')
-  for (const mode of ['dark', 'light']) {
-    values.set(skyKey, mode)
-    assert.equal(boot('', storage).dark, mode === 'dark')
-  }
 })
 
 const local = (day, hour, minute = 0) => new Date(2026, 11, day, hour, minute)
+const choices = { light: 'day', dusk: 'dusk', dark: 'night' }
 
-test('only an explicit lock persists through local dawn and dusk', () => {
-  for (const hour of [0, 5, 6, 12, 17, 18, 23]) {
-    const now = local(27, hour)
-    for (const value of [null, 'clock', 'dark@bogus', 'light@Infinity', '']) {
+test('automatic skies and first paint agree at all three local boundaries', () => {
+  for (const [now, phase, until] of [
+    [local(27, 0), 'night', local(27, 6)],
+    [local(27, 5, 59), 'night', local(27, 6)],
+    [local(27, 6), 'day', local(27, 17)],
+    [local(27, 16, 59), 'day', local(27, 17)],
+    [local(27, 17), 'dusk', local(27, 19)],
+    [local(27, 18, 59), 'dusk', local(27, 19)],
+    [local(27, 19), 'night', local(28, 6)],
+    [local(27, 23, 59), 'night', local(28, 6)]
+  ]) {
+    for (const value of [null, 'clock', 'dark@bogus', 'light@Infinity', 'dusk@1', 'fixed-x', '']) {
       const sky = resolveSky(value, now)
-      assert.equal(sky.night, hour < 6 || hour >= 18)
+      assert.equal(sky.phase, phase)
+      assert.equal(sky.night, phase === 'night')
+      assert.equal(sky.until, +until)
       assert.ok(sky.auto && !sky.temporary)
     }
-    for (const value of ['fixed-light', 'fixed-dark']) {
+    const root = boot('', undefined, now)
+    assert.equal(root.dataset.sky, phase)
+    assert.equal(root.dark, phase === 'night')
+  }
+})
+
+test('only an explicit lock persists through dawn, dusk and nightfall', () => {
+  for (const now of [local(27, 6), local(27, 17), local(27, 19), local(28, 0)]) {
+    for (const [choice, phase] of Object.entries(choices)) {
+      const value = 'fixed-' + choice
       const sky = resolveSky(value, now)
-      assert.equal(sky.night, value === 'fixed-dark')
+      assert.equal(sky.phase, phase)
+      assert.equal(sky.night, phase === 'night')
+      assert.equal(sky.value, value)
       assert.ok(!sky.auto && !sky.temporary)
       assert.equal(sky.until, Infinity)
+      const root = boot('', { getItem: (k) => (k === skyKey ? value : 'rail') }, now)
+      assert.equal(root.dataset.sky, phase)
+      assert.equal(root.dark, phase === 'night')
     }
   }
 })
 
 test('a temporary choice survives reload and midnight but never the next boundary', () => {
-  for (const [when, choice, until] of [
-    [local(27, 2), 'light', local(27, 6)],
-    [local(27, 6), 'dark', local(27, 18)],
-    [local(27, 17, 59), 'dark', local(27, 18)],
-    [local(27, 18), 'light', local(28, 6)]
+  for (const [when, current, until] of [
+    [local(27, 2), 'dark', local(27, 6)],
+    [local(27, 6), 'light', local(27, 17)],
+    [local(27, 17), 'dusk', local(27, 19)],
+    [local(27, 19), 'dark', local(28, 6)]
   ]) {
-    const override = resolveSky(choice, when)
-    assert.ok(override.auto && override.temporary)
-    assert.equal(override.night, choice === 'dark')
-    assert.equal(override.until, until.getTime())
-    assert.deepEqual(resolveSky(override.value, new Date(+until - 1)), override)
-    assert.equal(resolveSky(override.value, until).value, 'clock')
-    assert.equal(resolveSky(override.night ? 'light' : 'dark', when).value, 'clock')
-    const nextDay = local(28, when.getHours())
-    assert.deepEqual(resolveSky(override.value, nextDay), resolveSky('clock', nextDay))
+    assert.deepEqual(resolveSky(current, when), resolveSky('clock', when))
+    for (const [choice, phase] of Object.entries(choices)) {
+      if (choice === current) continue
+      const override = resolveSky(choice, when)
+      assert.ok(override.auto && override.temporary)
+      assert.equal(override.phase, phase)
+      assert.equal(override.night, phase === 'night')
+      assert.equal(override.until, +until)
+      assert.equal(override.value, choice + '@' + Number(until))
+      assert.deepEqual(resolveSky(override.value, new Date(+until - 1)), override)
+      assert.deepEqual(resolveSky(override.value, until), resolveSky('clock', until))
+      const nextDay = local(28, when.getHours())
+      assert.deepEqual(resolveSky(override.value, nextDay), resolveSky('clock', nextDay))
+    }
   }
+})
+
+test('a dusk preview leaves the saved sky and scene untouched', () => {
+  const writes = []
+  const storage = {
+    getItem: (k) => (k === skyKey ? 'fixed-dark' : 'rail'),
+    setItem: (k) => writes.push(k)
+  }
+  const now = local(27, 10)
+  for (const pathname of ['/', '/listen/']) {
+    const root = boot('?scene=air&sky=dusk', storage, now, pathname)
+    assert.equal(root.dataset.scene, 'air')
+    assert.equal(root.dataset.sky, 'dusk')
+    assert.equal(root.dark, false)
+  }
+  assert.equal(boot('?sky=unknown', storage, now).dataset.sky, 'night')
+  const restored = boot('', storage, now)
+  assert.equal(restored.dataset.scene, 'rail')
+  assert.equal(restored.dataset.sky, 'night')
+  // Even an undated legacy choice must not be rewritten from a preview.
+  storage.getItem = (k) => (k === skyKey ? 'dark' : 'rail')
+  assert.equal(boot('?sky=dusk', storage, now).dataset.sky, 'dusk')
+  assert.deepEqual(writes, [])
 })
 
 test('first paint dates old preferences once and retires them after a sleeping tab wakes', () => {

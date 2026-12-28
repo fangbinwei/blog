@@ -49,19 +49,21 @@ date: "2026-12-27"
 - 页眉的音符通往[音乐试听页](https://blog.solaz.top/listen/)，收录用 Sound 生成的原创曲目《潮汐之间》和《湖畔晨光》。点播放才加载 MP3，播放时切歌从新曲开头继续，暂停时选曲保持暂停。可分享 `/listen/?track=morning-light&scene=rail` 等链接。试听时换景不改首页轮换。
 - 播放器与两端发布校验共用 [曲目清单](scripts/tracks.json)。每首曲目对应 `content/public/music/<id>.mp3` 和 `.vitepress/theme/waveforms/<id>.json`，波形来自解码后 768 段均方根振幅，按最高值归一化至 0–100。验证音频拖动请用 `npm run build` 和 `npm run preview`，本地 Wrangler 预览服务会忽略字节范围请求。
 - 《雪岭行者》《海角灯塔》和《云上航行》采用 Blender 渲染，《海岸列车》保留手绘原画。另两张候选稿各自的日夜版本保存在 `design/studies/`，仅用于对比。
-- 页面共用根元素上的 `data-scene` 和 `.dark`。`atmosphere.css` 管理配色、首页渐变和内页取景，`Cover.vue` 绘制文章插画，`BridgeArt.vue` 复用当前头图，`Horizon.vue` 绘制四种页尾剪影。内页页眉和侧栏只用静态风景。灯塔手记的插图进入视口后才加载 WebGL，缺少 WebGL 2 时使用 CSS 叠图。
-
+- 根元素的 `data-scene` 指定场景，`data-sky` 指定光照（`day`、`dusk` 或 `night`），只有夜晚启用 `.dark`。`atmosphere.css` 管理配色、首页渐变和内页取景，`Cover.vue` 绘制文章插画，`BridgeArt.vue` 复用当前头图，`Horizon.vue` 绘制四种页尾剪影。内页页眉和侧栏只用静态风景。灯塔手记的插图进入视口后才加载 WebGL，缺少 WebGL 2 时使用 CSS 叠图。
 - 首次访问默认每 24 小时随机换景。刷新不会重置计时，下一次会排除当前场景。「换景」可改为每 1 小时、6 小时、24 小时或 7 天轮换。点选缩略图可固定场景，「随机一张」保留当前轮换间隔并重新计时。浏览器的 `sola-scene` 保存固定场景 ID 或带有到期时间的轮换记录，无法识别的场景 ID 按现有规则重新随机选景。
 - `/?scene=summit`、`/?scene=headland`、`/?scene=rail` 和 `/?scene=air` 是单次预览，打开链接不覆盖已有选择。点选场景或调整轮换设置会退出预览。
-- 网站按设备当地时间在 06:00 切到日景，18:00 切到夜景。默认点击页顶日月按钮仅临时切换，到下一个分界点恢复自动，再点一次可立即恢复。要长期固定明暗，在「换景」里关闭「自动切换昼夜」。旧版没有到期时间的手动选择会在首次访问新版时按临时选择处理。`sola-sky` 独立保存该设置，不申请定位。首屏和运行时共用 `resolveSky`，恢复标签页时会重新校准。
+- 光照按设备当地时间切换，06:00 进入白天，17:00 进入黄昏，19:00 进入夜晚。首屏和运行时共用 `resolveSky`，恢复标签页时会重新校准。无需定位权限。
+- 点页顶按钮按「白天 → 黄昏 → 夜晚 → 白天」循环。默认的临时选择可跨刷新保留，到下一个分界点自动失效。切回当前时段即可提前取消。也可以在「换景」里直接选择白天、黄昏或夜晚，关闭「跟随当地时间」即可长期固定。`sola-sky` 独立保存光照偏好，旧版未带到期时间的手动选择按临时选择处理。
+- 在链接上加 `?sky=dusk` 可随时预览黄昏，不覆盖读者的光照偏好。例如 [海角灯塔的黄昏](https://blog.solaz.top/?scene=headland&sky=dusk) 同时指定了场景和光照。页顶手动切换光照后退出光照预览。
 - [图标对比模板](design/marks.html)在 `npm run pages:build` 时生成独立的 `.vitepress/pages-mirror/marks/index.html`。可在 [Cloudflare 预览页](https://blog.nicelittle.app/marks/) 切换图标和昼夜、下载到本地。对比页使用静态风景，不读写博客的场景偏好。
 - [头图对比页](design/scenes.html)是独立的 HTML 文件，内嵌每款头图的电脑、手机及昼夜截图，可以离线查看。Cloudflare Pages 构建时复制到 `/scenes/`，与同域名的博客共用头图偏好。修改头图或首页文案后需更新文件中的截图。
 - [海岸列车和云上航行的 Blender 对比页](design/studies/index.html)独立展示候选稿，支持日夜、原画对照和标题预览，无需修改首页换景设置。`npm run pages:build` 将八张底图、字体和图标打进单个 `.vitepress/pages-mirror/scenes/blender/index.html`，可离线打开。公开预览路径为 `/scenes/blender/`。
-- 每组场景用两张 3∶1 的 WebP 底图，存放在 `content/public/`。首屏只请求当前主题对应的一张，打开面板时再请求 `scenes/` 下的小图。场景名称和日月位置在 `.vitepress/theme/scenes.mjs` 中，移动端裁切在 `style.css` 的 `.panorama` 中调整。插画提示词、Blender 源码和缩略图制作方式见[头图记录](artwork.md)。
-- `Trail.vue` 在头图进入视口后按需加载 `trail.js` 和 WebGL 2 着色器，限制帧率与画布尺寸。切到后台、滚出视口或手动暂停时停止动画。系统偏好减少动态效果、浏览器报告节省流量或内存不超过 2 GB 时默认暂停。WebGL 不可用时保留静态昼夜插画。
+- 每组场景在 `content/public/` 中有白天、黄昏、夜晚三张 3∶1 的 WebP 底图。`sceneImage()` 生成底图和 `scenes/` 下的缩略图地址。首屏先显示当前时段的底图，WebGL 按动画需要加载纹理，打开换景面板时再请求缩略图。场景名称和日月位置在 `.vitepress/theme/scenes.mjs` 中，移动端裁切在 `style.css` 的 `.panorama` 中调整。插画提示词、Blender 源码和缩略图制作方式见[头图记录](artwork.md)。
+- `Trail.vue` 在头图进入视口后按需加载 `trail.js` 和 WebGL 2 着色器，限制帧率与画布尺寸。切到后台、滚出视口或手动暂停时停止动画。系统偏好减少动态效果、浏览器报告节省流量或内存不超过 2 GB 时默认暂停。WebGL 不可用时保留对应时段的静态插画。
 - 《云上航行》播放时才加载船身蒙版、云层、桨叶、风车和旗帜的三张 WebP，切走后释放对应纹理。其余三景的草穗、车窗反光、浪花、炊烟、河面流光和山雾由着色器生成。素材制作见[飞艇动画](artwork.md#飞艇动画)。
 - 桌面鼠标进入头图时，`camera.mjs` 控制镜头缓动。`trail.vert` 用 `relief` 描述远山、河谷与前景的相对深度，用 `project` 控制平移、俯仰、偏航和取景余量。插画、粒子与河面高光共用投影。鼠标移开或滚动页面后镜头回正。系统启用减少动态效果时不触发视差。
-- 首页主题切换由 `sunCycle.mjs` 控制，日落月升共 2.4 秒，重复点击会反向播放。`trail.vert` 和 `trail.frag` 按各场景的地平线绘制日月轨迹和余晖，雪岭行者的山脊会遮挡日月。动画暂停或系统减少动态效果时直接切换。
+- 调整黄昏着色器后，启动 `npm run dev`，使用已安装 Playwright 和 Chromium 的开发环境运行 `node scripts/render-dusk.mjs http://127.0.0.1:5173 /path/to/playwright-core`，按实际端口和模块位置替换参数。此工具沿用站点的 WebGL 日落轨迹，只保留底图与日轮，生成四张黄昏底图和缩略图，无需额外构建依赖。
+- 首页通过 `sunCycle.mjs` 控制日月轨迹。白天、黄昏、夜晚分别停在进度 0、0.26 和 1，途中切换会从当前帧继续移向新目标。`trail.vert` 和 `trail.frag` 按各场景的地平线绘制日月轨迹和余晖，雪岭行者的山脊会遮挡日月。动画暂停或系统减少动态效果时直接切换。
 - 触屏设备支持在头图上左右滑动，竖向仍可滚动。使用 HTTPS 打开后，可点「开启倾斜」，浏览器提示时允许访问设备方向。以首个有效姿态为基准，横竖屏切换后重新校准。数据仅在当前页面参与渲染，不存储、不上传。普通 HTTP 局域网地址、拒绝授权或未收到有效读数时可用手势操作。
 
 ## 精选开源项目
@@ -94,7 +96,7 @@ npm run check
 | [Cloudflare Pages 镜像](https://blog.nicelittle.app/) | `.vitepress/pages-mirror` | `pages-<SHA>` | 响应头设为 noindex |
 
 - 仓库变量 `BLOG_PUBLISH=true` 开启发布。清除或关闭该变量可以暂停后续发布，检查继续执行。仅 `master` 推送或手动从 `master` 运行工作流时才会发布。手动运行可指定 `both`、`oss` 或 `pages`，用于单独重试某一端。
-- 生产任务使用已验证的构建产物。先预检 OSS，再更新并验证 Pages，最后上传 OSS 并检查主域名。两端的检查均覆盖 HTML、脚本、样式、昼夜底图、订阅、站点地图和收录标记。跨平台切换期间两端可能短暂不同步。若 CDN 仍在返回旧文件，先对照源站和构建产物，再决定是否刷新缓存。
+- 生产任务使用已验证的构建产物。先预检 OSS，再更新并验证 Pages，最后上传 OSS 并检查主域名。两端的检查均覆盖 HTML、脚本、样式、三个时段的底图和缩略图、订阅、站点地图和收录标记。跨平台切换期间两端可能短暂不同步。若 CDN 仍在返回旧文件，先对照源站和构建产物，再决定是否刷新缓存。
 - OSS 使用仓库现有密钥 `ACCESS_KEY_ID` 和 `ACCESS_KEY_SECRET`。脚本只使用杭州区域的 HTTPS 端点，对 `solaz` 桶进行 GetObject 和 PutObject。建议使用限定博客对象范围的专用 RAM 身份。发布无需列桶、删除或修改访问控制的权限。
 - Cloudflare 使用 `production` 环境变量 `CLOUDFLARE_ACCOUNT_ID` 和环境密钥 `CLOUDFLARE_API_TOKEN`。令牌仅授予账户级 Pages Write，工作流固定发布到 `sola-sleepwalker` 的 `main`。首次配置的令牌于 2027-12-27 到期，提前在 Cloudflare 和 GitHub 环境中轮换。
 

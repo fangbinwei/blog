@@ -1,6 +1,7 @@
 import {
   sceneKey,
   skyKey,
+  skyModes,
   sceneIds,
   intervals,
   scenePreview,
@@ -16,9 +17,10 @@ export const sceneBoot = `(() => {
     stored = localStorage.getItem('${sceneKey}')
     mode = localStorage.getItem('${skyKey}')
   } catch {}
-  const sky = (${resolveSky})(mode, new Date())
+  const sky = (${resolveSky})(mode, new Date(), location.search, ${JSON.stringify(skyModes)})
+  root.dataset.sky = sky.phase
   root.classList.toggle('dark', sky.night)
-  if (mode && mode !== sky.value) {
+  if (!sky.preview && mode && mode !== sky.value) {
     try { localStorage.setItem('${skyKey}', sky.value) }
     catch { root.dataset.sessionSky = sky.value }
   }

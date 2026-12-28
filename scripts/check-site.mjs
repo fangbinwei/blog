@@ -6,7 +6,7 @@ import tracks from './tracks.json' with { type: 'json' }
 import { parseHTML } from 'linkedom'
 import legacy from '../tests/legacy.json' with { type: 'json' }
 import { apps, guide, projects, featuredTools, github, mark } from '../.vitepress/theme/site.js'
-import { scenes } from '../.vitepress/theme/scenes.mjs'
+import { sceneImage, scenes } from '../.vitepress/theme/scenes.mjs'
 import { createRetriever } from '../.vitepress/theme/retrieve.mjs'
 import legacyImages from '../.vitepress/legacyImages.json' with { type: 'json' }
 
@@ -74,12 +74,18 @@ for (const story of home.querySelectorAll('a.story')) {
   if (agentNotes.includes(story.getAttribute('href')))
     assert.equal(story.querySelector('span.credit')?.textContent, agent)
 }
+const css = read(
+  home.querySelector('link[href^="/assets/style."][href$=".css"]').getAttribute('href')
+)
 for (const { id } of scenes) {
-  for (const prefix of ['/', '/scenes/']) {
-    for (const phase of ['day', 'night']) {
-      const image = prefix + phase + '-' + id + '.webp'
-      assert.ok(files.has(image), image)
-    }
+  for (const phase of ['day', 'dusk', 'night']) {
+    const image = sceneImage(phase, id)
+    const thumbnail = sceneImage(phase, id, true)
+    assert.ok(css.includes(image), image)
+    // The release job derives each thumbnail URL from the compiled stylesheet.
+    assert.equal(thumbnail, '/scenes' + image)
+    for (const asset of [image, thumbnail])
+      assert.ok(files.has(new URL(asset, origin).pathname), asset)
   }
 }
 assert.ok(home.querySelector('button.scenes'))

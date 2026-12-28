@@ -14,18 +14,18 @@ async function request(path, status = 200) {
   return response
 }
 
-for (const path of [
-  '/',
-  '/listen/',
-  '/guide/',
-  '/feed.xml',
-  '/sitemap.xml',
-  '/scenes/',
-  ...scenes.flatMap(({ id }) =>
-    ['day', 'night'].flatMap((phase) => [sceneImage(phase, id), sceneImage(phase, id, true)])
-  )
-]) {
+for (const path of ['/', '/listen/', '/guide/', '/feed.xml', '/sitemap.xml', '/scenes/']) {
   await (await request(path)).arrayBuffer()
+}
+for (const { id } of scenes) {
+  for (const phase of ['day', 'dusk', 'night']) {
+    for (const path of [sceneImage(phase, id), sceneImage(phase, id, true)]) {
+      const response = await request(path)
+      assert.match(response.headers.get('content-type') || '', /^image\/webp\b/, path)
+      const data = Buffer.from(await response.arrayBuffer())
+      assert.equal(data.toString('ascii', 8, 12), 'WEBP', path)
+    }
+  }
 }
 for (const { id } of tracks) {
   const path = '/music/' + id + '.mp3'

@@ -1,6 +1,7 @@
-// 0 = settled day, 1 = settled night. Both directions use the same timeline.
-export function createSunCycle(night) {
-  let progress = Number(night)
+// All three stops share one reversible orbit. At .26 the sun grazes the ridge.
+export const skyProgress = { day: 0, dusk: 0.26, night: 1 }
+export function createSunCycle(position) {
+  let progress = Number(position)
   let target = progress
   let waiting = 0
   return {
@@ -13,15 +14,12 @@ export function createSunCycle(night) {
     get night() {
       return progress >= 0.48
     },
-    get skyMix() {
-      return 100 * progress * progress * (3 - 2 * progress)
-    },
-    setTarget(night) {
-      target = Number(night)
+    setTarget(position) {
+      target = Number(position)
       waiting = 0
     },
-    finish(night = target) {
-      progress = target = Number(night)
+    finish(position = target) {
+      progress = target = Number(position)
     },
     advance(ms, ready) {
       if (!ready) {
@@ -30,8 +28,10 @@ export function createSunCycle(night) {
         if (waiting > 1500) progress = target
         return
       }
-      const step = Math.min(100, ms) / 2400
-      progress = target ? Math.min(1, progress + step) : Math.max(0, progress - step)
+      const step =
+        Math.min(100, ms) / (target === skyProgress.dusk && progress < target ? 4600 : 2400)
+      progress =
+        target > progress ? Math.min(target, progress + step) : Math.max(target, progress - step)
     }
   }
 }

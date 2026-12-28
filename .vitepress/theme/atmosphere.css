@@ -8,7 +8,7 @@
 /* The paper stays neutral through long articles. Colour gathers at the two edges. */
 :root {
   --dawn: #deebee;
-  --dusk: #14263c;
+  --night-shore: #14263c;
   --day-ink: #426980;
   --night-ink: #83a7c8;
   --day-accent: #275675;
@@ -18,7 +18,7 @@
 }
 :root[data-scene='rail'] {
   --dawn: #d7edf0;
-  --dusk: #0c2342;
+  --night-shore: #0c2342;
   --day-ink: #306675;
   --night-ink: #75abc0;
   --day-accent: #176076;
@@ -28,7 +28,7 @@
 }
 :root[data-scene='air'] {
   --dawn: #fae8d3;
-  --dusk: #14263e;
+  --night-shore: #14263e;
   --day-ink: #79614c;
   --night-ink: #9aafcb;
   --day-accent: #88451b;
@@ -38,7 +38,7 @@
 }
 :root[data-scene='headland'] {
   --dawn: #f1e5d8;
-  --dusk: #172438;
+  --night-shore: #172438;
   --day-ink: #51687c;
   --night-ink: #819bb5;
   --day-accent: #82502e;
@@ -58,8 +58,18 @@
   --vp-code-color: var(--vp-c-brand-1);
   --vp-c-text-2: color-mix(in srgb, var(--horizon-ink) 30%, #555e6b);
 }
+:root[data-sky='dusk'] {
+  --shore: #f5ded0;
+  --paper: #fff9f2;
+  --panel: #f9ece3;
+  --horizon-ink: #885961;
+  --vp-c-text-1: #352538;
+  --vp-c-text-2: #70565a;
+  --vp-c-brand-1: #923e26;
+  --vp-code-block-bg: #f7eae2;
+}
 :root.dark {
-  --shore: var(--dusk);
+  --shore: var(--night-shore);
   --horizon-ink: var(--night-ink);
   --vp-c-brand-1: var(--night-accent);
   --paper: color-mix(in srgb, var(--shore) 28%, #090f1a);
@@ -133,13 +143,22 @@ header:not(.overlay) .top {
   background: #fffbe8;
   box-shadow: 0 0 18px 5px #ffdeaa8c;
 }
+:root[data-sky='dusk'] .vista::after {
+  display: none;
+}
+:root[data-sky='dusk'] .vista[data-subject='headland'] {
+  --landscape: url('/dusk-headland.webp?v=2');
+}
+:root[data-sky='dusk'] .vista[data-subject='air'] {
+  --landscape: url('/dusk-air.webp?v=2');
+}
 .dark .vista::after {
   box-shadow: 0 0 18px 5px #e6e7ff59;
 }
 .archive-heading .vista,
 .lost .vista {
   position: absolute;
-  width: min(55%, 440px);
+  width: min(55%, 390px);
   right: -3%;
   top: 50%;
   transform: translateY(-50%);

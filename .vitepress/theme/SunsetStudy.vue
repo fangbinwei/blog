@@ -88,7 +88,7 @@ async function load() {
     const { createTrail } = await import('./trail.js')
     if (disposed) return
     resize()
-    trail = createTrail(canvas.value, cape)
+    trail = createTrail(canvas.value, cape, { study: true })
     trail.prepareSky()
     deadline = performance.now() + 8000
     sync()

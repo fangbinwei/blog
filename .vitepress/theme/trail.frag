@@ -1,6 +1,7 @@
 #version 300 es
 precision highp float;
 uniform float nightfall;
+uniform bool study;
 uniform float time;
 uniform highp int landscape;
 uniform vec3 orbit;
@@ -19,11 +20,54 @@ flat in vec4 tileRect;
 out vec4 color;
 
 vec3 twilight(vec2 st, vec3 day, vec3 night) {
-  float dusk = sin(3.14159*nightfall);
-  float afterglow = exp(-pow(abs(st.y-orbit.z)*4.5,2.))*smoothstep(.27,.62,st.x);
-  vec3 base = mix(day,night,smoothstep(0.,1.,nightfall));
-  base *= mix(vec3(1.),vec3(1.16,.74,.81),dusk);
-  return base + vec3(.39,.108,.03)*afterglow*dusk*smoothstep(.08,.49,day.b);
+  // Retain the published experiment's symmetric, sine-shaped afterglow.
+  if (study) {
+    float dusk = sin(3.14159*nightfall);
+    float afterglow = exp(-pow(abs(st.y-orbit.z)*4.5,2.))*smoothstep(.27,.62,st.x);
+    vec3 base = mix(day,night,smoothstep(0.,1.,nightfall));
+    base *= mix(vec3(1.),vec3(1.16,.74,.81),dusk);
+    return base + vec3(.39,.108,.03)*afterglow*dusk*smoothstep(.08,.49,day.b);
+  }
+  if (nightfall <= 0.) return day;
+  if (nightfall >= .79) return night;
+  float sunset = smoothstep(.0,.26,nightfall);
+  float blueHour = smoothstep(.26,.79,nightfall);
+  float sunlight = 1.-smoothstep(.29,.51,nightfall);
+
+  // Fit the band of warm light to each local horizon, in panorama space.
+  // Clouds stay luminous on their sun-facing edges, valleys fall into violet.
+  vec2 delta = vec2(2.2*(st.x-orbit.x), st.y-orbit.z+.05);
+  float height = abs(delta.y);
+  float band = exp(-height*height*16.);
+  float aureole = exp(-dot(delta,delta)*11.);
+  float skyline = landscape == 4 ? 1.-smoothstep(.46,.555,st.y) : 1.;
+  aureole *= skyline*sunlight;
+  float luma = dot(day,vec3(.24,.66,.10));
+  float bright = smoothstep(.34,1.,luma);
+  float haze = smoothstep(.09,.8,luma);
+  float warmth = band*(.38+.62*aureole)*(1.-smoothstep(.36,.70,nightfall));
+  vec3 shade = mix(day,night,.43)*vec3(.86,.78,.91);
+  shade *= 1.-.19*(1.-haze);
+  shade += haze*vec3(.089,.049,.095);
+  shade += bright*vec3(.17,.066,-.034);
+  shade += warmth*haze*vec3(.36,.104,-.165);
+  shade += aureole*(.20+.80*haze)*vec3(.20,.12,.015);
+
+  // Low offshore sun. The bright facets already present in the water
+  // break the reflection into short strokes, leaving dark troughs between.
+  if (landscape == 3) {
+    float depth = st.y-orbit.z;
+    float along = delta.x/(.034+.17*max(depth,0.));
+    float path = exp(-along*along)*smoothstep(-.01,.003,depth)*(1.-smoothstep(.08,.32,depth));
+    shade += vec3(.47,.32,.095)*path*sunlight*smoothstep(.43,.94,luma);
+  } else if (landscape == 4) {
+    shade += vec3(.33,.15,.012)*bright*smoothstep(.48,.63,st.y);
+  }
+  // Reuse actual illuminated windows and lamps from the night exposure.
+  float lamp = smoothstep(.12,.62,night.r-night.b*.68)*smoothstep(.29,.84,night.r);
+  shade = mix(shade, max(shade,night*vec3(1.12,1.,.87)),lamp*(landscape==3 ? .85 : .52));
+  // Cross directly from dusk to night, so windows never dim in between.
+  return mix(mix(day,shade,sunset),night,blueHour);
 }
 
 vec3 panorama(vec2 st) {
@@ -115,6 +159,11 @@ void main() {
     if (landscape != 1) {
       body = 1.-smoothstep(.15-edge,.15+edge,d);
       tint = moon ? vec3(.88,.935,1.) : mix(vec3(1.,.985,.874),vec3(1.,.58,.24),smoothstep(.0,.45,nightfall));
+    }
+    if (!moon && !study) {
+      float setting = smoothstep(.06,.26,nightfall);
+      vec3 sunset = vec3(1.,.995,.824)-vec3(0.,.14,.64)*uv.y;
+      tint = mix(tint,sunset,setting);
     }
     float horizon = phase;
     if (landscape == 1) {

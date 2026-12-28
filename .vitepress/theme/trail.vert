@@ -5,6 +5,8 @@ uniform float nightfall;
 uniform vec3 camera;
 uniform highp int renderPass;
 uniform bool airborne;
+uniform bool bakedSun;
+uniform bool study;
 uniform highp int landscape;
 uniform vec3 orbit;
 out vec3 texCoord;
@@ -157,7 +159,7 @@ void main() {
     center.y = mix(center.y,orbit.z*art.y+52.,travel);
     radius = vec2(156.);
     phase = (orbit.z*art.y-center.y)/radius.y;
-    opacity = 1.-smoothstep(.87,1.,travel);
+    opacity = bakedSun ? 0. : 1.-smoothstep(.87,1.,travel);
   } else if (id < 8) {
     kind = 1;
     float progress = fract(a + time * (.006 + .004*b));
@@ -172,7 +174,7 @@ void main() {
     proximity = relief(center);
     radius = vec2(640.,128.);
     phase = time*.55+.58;
-    opacity = smoothstep(.46,.88,nightfall);
+    opacity = study ? smoothstep(.46,.88,nightfall) : smoothstep(.14,.38,nightfall);
   } else if (id < 11 && landscape == 2) {
     // Points projected from the bow, stern and cabin in design/blender/air.py.
     const vec2 lamps[3] = vec2[](
@@ -182,7 +184,7 @@ void main() {
     center = fly(lamps[id-8]*art);
     proximity = relief(center);
     radius = id == 10 ? vec2(75.,32.) : vec2(23.);
-    opacity = smoothstep(.48,.91,nightfall)*(.18+.055*pulse(time*1.9+phase));
+    opacity = smoothstep(.15,.39,nightfall)*(.18+.055*pulse(time*1.9+phase));
   } else if (id < 47 && landscape == 2) {
     // Small, slow banks of mist below the gondola. Leave the rigging clear.
     if (id < 19) {
@@ -258,7 +260,7 @@ void main() {
     proximity = relief(center);
     radius = id == 53 ? vec2(54.) : vec2(84.,5.);
     angle = id == 53 ? 0. : .124;
-    opacity = power * smoothstep(.42,.86,nightfall)*.62;
+    opacity = power * smoothstep(.16,.40,nightfall)*.62;
   } else if (landscape == 1 && id < 84) {
     // Root the seed heads below the track. A gust reaches neighbouring
     // stalks a moment later, with the tallest tips bending farthest.
@@ -308,7 +310,7 @@ void main() {
     radius = id == 47 ? vec2(38.) : vec2(42.,10.);
     angle = id == 47 ? 0. : -.3;
     float flame = .24+.14*pulse(time*3.5+sin(time*1.39))+.046*pulse(time*7.7);
-    opacity = smoothstep(.46,.91,nightfall)*flame*(id == 47 ? 1. : .65);
+    opacity = smoothstep(.13,.42,nightfall)*flame*(id == 47 ? 1. : .65);
   } else if (landscape == 4 && id < 61) {
     // Two banks of valley mist at different distances pass behind the ledge.
     kind = 10;
@@ -362,7 +364,10 @@ void main() {
     opacity = (.14+.83*pow(pulse(time*(1.+b*1.6)+phase),3.)) * (.25+.75*smoothstep(510.,950.,center.x));
   }
   if (kind == 1) opacity *= abs(1.-2.*nightfall);
-  if (kind == 4) opacity *= 1.-smoothstep(.1,.46,nightfall);
+  if (kind == 4) {
+    float departure = landscape == 2 || landscape == 4 ? .24 : .46;
+    opacity *= 1.-smoothstep(.1,departure,nightfall);
+  }
   if (kind == 5 || kind == 6) opacity *= smoothstep(.51,.85,nightfall);
   // Keep stars and distant birds behind the balloon, tower and stacked clouds.
   float edge = landscape == 1 ? 1440. : landscape == 2 ? 1460. : 1660.;

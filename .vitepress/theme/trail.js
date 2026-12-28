@@ -1,9 +1,10 @@
+import { skyProgress } from './sunCycle.mjs'
 import vertex from './trail.vert?raw'
 import fragment from './trail.frag?raw'
 import { motionSheet, sceneImage } from './scenes.mjs'
 
 // CSS owns the resting image. The camera and the moving airship reuse its cached pixels.
-export function createTrail(canvas, initial) {
+export function createTrail(canvas, initial, { study = false } = {}) {
   const gl = canvas.getContext('webgl2', {
     alpha: true,
     antialias: false,
@@ -38,9 +39,11 @@ export function createTrail(canvas, initial) {
   const camera = gl.getUniformLocation(program, 'camera')
   const pass = gl.getUniformLocation(program, 'renderPass')
   const airborne = gl.getUniformLocation(program, 'airborne')
+  const bakedSun = gl.getUniformLocation(program, 'bakedSun')
   const orbit = gl.getUniformLocation(program, 'orbit')
   const landscape = gl.getUniformLocation(program, 'landscape')
   gl.useProgram(program)
+  gl.uniform1i(gl.getUniformLocation(program, 'study'), study)
 
   // Composite the moving parts and interpolate fabric edges in premultiplied colour.
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true)
@@ -107,12 +110,13 @@ export function createTrail(canvas, initial) {
   const flags = sampler('airFlags', 4)
   gl.enable(gl.BLEND)
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
-  let id
+  let id, posterImage
   function select(item) {
     if (id === 'air') {
       for (const layer of [rig, rotors, flags]) layer.reset(true)
     }
     id = item.id
+    posterImage = null
     gl.uniform1i(landscape, { rail: 1, air: 2, headland: 3, summit: 4 }[id])
     gl.uniform3fv(orbit, item.orbit)
     layers.forEach((layer) => layer.reset())
@@ -123,24 +127,39 @@ export function createTrail(canvas, initial) {
     get skyReady() {
       return layers.every((layer) => layer.ready)
     },
-    prepareSky() {
+    prepareSky(destination) {
+      if (destination === 'dusk' && !posterImage) {
+        posterImage = new Image()
+        posterImage.src = sceneImage('dusk', id)
+      }
       layers.forEach((layer, i) => layer.load(sceneImage(periods[i], id)))
     },
-    draw(t, progress, pose, playing) {
+    draw(t, progress, pose, playing, poster = false) {
       gl.viewport(0, 0, canvas.width, canvas.height)
       gl.clear(gl.COLOR_BUFFER_BIT)
       gl.uniform1f(time, t)
       gl.uniform1f(phase, progress)
-      const crossing = progress > 0 && progress < 1
+      // The dusk poster includes the clipped solar disc. Reuse it while
+      // resting, without downloading both endpoints or reshading every pixel.
+      const resting =
+        !poster &&
+        progress === skyProgress.dusk &&
+        (!posterImage || (posterImage.complete && posterImage.naturalWidth > 0))
+      const between = progress > 0 && progress < 1
+      const crossing = between && (!resting || pose.zoom > 0 || (playing && id === 'air'))
+      if (crossing && !this.skyReady) this.prepareSky()
       const index = Number(progress >= 0.5)
       const current = layers[index]
-      if (pose.zoom > 0 || (playing && id === 'air')) current.load(sceneImage(periods[index], id))
+      if (!between && (pose.zoom > 0 || (playing && id === 'air')))
+        current.load(sceneImage(periods[index], id))
       if (playing && id === 'air') {
         rotors.load(motionSheet.url, motionSheet)
         rig.load('/air-layers.webp')
         flags.load('/air-flags.webp')
       }
-      if (crossing || (pose.zoom > 0 && current.ready)) {
+      const ready = between ? this.skyReady : current.ready
+      const projecting = (crossing || pose.zoom > 0) && ready
+      if (projecting) {
         gl.uniform3f(camera, pose.x, pose.y, pose.zoom)
         gl.uniform1i(pass, 1)
         gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 434, 72)
@@ -149,7 +168,7 @@ export function createTrail(canvas, initial) {
       }
       if (id === 'air') {
         // Swap the baked airship for its separate layers in one frame.
-        const lifted = rotors.ready && rig.ready && current.ready
+        const lifted = rotors.ready && rig.ready && ready && playing
         gl.uniform1i(airborne, lifted)
         if (lifted) {
           gl.uniform1i(pass, 2)
@@ -157,7 +176,8 @@ export function createTrail(canvas, initial) {
         }
       }
       gl.uniform1i(pass, 0)
-      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, progress >= 0.5 ? 194 : 89)
+      gl.uniform1i(bakedSun, resting && !projecting)
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, poster ? 1 : progress >= 0.5 ? 194 : 89)
     },
     dispose() {
       layers.forEach((layer) => layer.dispose())

@@ -2,7 +2,8 @@
 import { computed, ref, watch, onMounted } from 'vue'
 import { useSceneSchedule } from './useSceneSchedule'
 import { useData } from 'vitepress'
-import { Sun, Moon, Menu, X, Rss, Ghost, Star, ArrowUpRight, Music } from '@lucide/vue'
+import { Sun, Sunset, Moon, Menu, X, Rss, Ghost, Star, ArrowUpRight, Music } from '@lucide/vue'
+import { skyNames } from './scenes.mjs'
 import SceneTabs from './SceneTabs.vue'
 import Home from './Home.vue'
 import Archive from './Archive.vue'
@@ -23,7 +24,7 @@ watch(
   () => (open.value = false)
 )
 const listening = computed(() => fm.value.layout === 'listen')
-const { toggleTheme, targetDark } = useSceneSchedule(isDark, listening)
+const { toggleTheme, nextPhase } = useSceneSchedule(isDark)
 
 const mounted = ref(false)
 onMounted(() => (mounted.value = true))
@@ -54,10 +55,13 @@ onMounted(() => (mounted.value = true))
         <button
           :id="listening ? 'sky' : undefined"
           type="button"
-          :aria-label="mounted && targetDark ? '切换到浅色' : '切换到深色'"
+          :aria-label="'切换到' + skyNames[mounted ? nextPhase : 'dusk']"
+          :title="'切换到' + skyNames[mounted ? nextPhase : 'dusk']"
           @click="toggleTheme"
         >
-          <Sun v-if="mounted && targetDark" /><Moon v-else />
+          <Sun v-if="mounted && nextPhase === 'day'" /><Moon
+            v-else-if="mounted && nextPhase === 'night'"
+          /><Sunset v-else />
         </button>
         <a class="gh" :href="github" aria-label="Sola 的 GitHub" target="_blank" rel="noopener"
           ><svg viewBox="0 0 24 24" fill="currentColor">

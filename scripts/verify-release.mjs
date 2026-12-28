@@ -21,10 +21,13 @@ if (!mark) throw new Error('Missing site icon in index.html')
 const css = home.match(/href="(\/assets\/style\.[\w-]+\.css)"/)?.[1]
 const app = home.match(/src="(\/assets\/app\.[\w-]+\.js)"/)?.[1]
 if (!css || !app) throw new Error('Missing VitePress stylesheet or app in index.html')
+// Publish checks out scripts/ only. check-site verifies these URLs against the
+// theme before the build artifacts are uploaded.
 const scenes = read(css)
   .toString()
-  .match(/\/(?:day|night)-[\w-]+\.webp(?:\?v=\d+)?/g)
-if (!scenes) throw new Error('Missing hero images in ' + css)
+  .match(/\/(?:day|dusk|night)-[\w-]+\.webp(?:\?v=\d+)?/g)
+if (!scenes?.some((path) => path.startsWith('/dusk-')))
+  throw new Error('Missing dusk hero images in ' + css)
 const paths = new Set([
   '/',
   '/guide/',
@@ -40,7 +43,7 @@ const paths = new Set([
   mark,
   css,
   app,
-  ...scenes
+  ...scenes.flatMap((image) => [image, '/scenes' + image])
 ])
 
 // Check a seek into the track, not just a prefix that a stale cache could serve.

@@ -1,21 +1,26 @@
+import { useRoute } from 'vitepress'
 import { computed, onMounted, onUnmounted, provide, ref, shallowRef, watch } from 'vue'
 import {
   sceneIds,
   intervals,
   sceneKey,
   skyKey,
+  skyModes,
   scenePreview,
   resolveScene,
   resolveSky,
   sceneImage
 } from './scenes.mjs'
 
-export function useSceneSchedule(isDark, listening) {
+export function useSceneSchedule(isDark) {
+  const route = useRoute()
   const scene = shallowRef({ id: sceneIds[0], hours: 0 })
   const sky = shallowRef(resolveSky('clock', new Date()))
   const switchSky = shallowRef()
   const memory = new Map()
-  const target = ref(false)
+  const target = ref('day')
+  const displayedSky = ref('day')
+  const nextPhase = computed(() => ({ day: 'dusk', dusk: 'night', night: 'day' })[target.value])
   let timer, events, pending, pendingSky
   function read(key) {
     if (memory.has(key)) return memory.get(key)
@@ -34,27 +39,28 @@ export function useSceneSchedule(isDark, listening) {
     }
   }
 
-  function setSky(night, manual = false) {
-    if (night === target.value) return
-    target.value = night
+  function setSky(phase, manual = false) {
+    if (phase === target.value) return
+    target.value = phase
     pendingSky = null
-    if (switchSky.value?.(night)) return
+    if (switchSky.value?.(phase)) return
     // A static panorama has no WebGL crossfade to cover a slow image request.
     // Hold the whole view (including contrast and navigation) until it is ready.
-    if (listening.value && night !== isDark.value) {
+    if (document.querySelector('.panorama') && phase !== displayedSky.value) {
       const image = new Image()
       pendingSky = image
-      image.src = sceneImage(night ? 'night' : 'day', scene.value.id)
+      image.src = sceneImage(phase, scene.value.id)
       const finish = () => {
         if (pendingSky !== image) return
         pendingSky = null
-        isDark.value = night
+        displayedSky.value = phase
       }
       image.decode().then(finish, finish)
       return
     }
     const change = () => {
-      isDark.value = night
+      if (target.value !== phase) return
+      displayedSky.value = phase
     }
     if (
       manual &&
@@ -66,29 +72,36 @@ export function useSceneSchedule(isDark, listening) {
   }
 
   function applySky(mode, manual = false) {
-    const next = resolveSky(mode, new Date())
-    if (manual || (mode && mode !== next.value)) save(skyKey, next.value)
+    if (manual) {
+      const url = new URL(location.href)
+      if (url.searchParams.has('sky')) {
+        url.searchParams.delete('sky')
+        history.replaceState(history.state, '', url)
+      }
+    }
+    const next = resolveSky(mode, new Date(), location.search)
+    if (manual || (!next.preview && mode && mode !== next.value)) save(skyKey, next.value)
     sky.value = next
-    setSky(next.night, manual)
+    setSky(next.phase, manual)
   }
 
-  function toggleTheme() {
-    const mode = target.value ? 'light' : 'dark'
+  function chooseSky(phase) {
+    const mode = skyModes[phase]
     applySky(sky.value.auto ? mode : 'fixed-' + mode, true)
-    if (pending && listening.value) refresh()
+    if (pending) refresh()
     else schedule()
   }
 
   function setAutoSky(enabled) {
-    applySky(enabled ? 'clock' : target.value ? 'fixed-dark' : 'fixed-light', true)
+    applySky(enabled ? 'clock' : 'fixed-' + skyModes[target.value], true)
     schedule()
   }
 
   function apply(next) {
     // A different scene can finish decoding in the requested light first.
-    if (pendingSky && (next.id !== scene.value.id || !listening.value)) {
+    if (pendingSky && (next.id !== scene.value.id || !document.querySelector('.panorama'))) {
       pendingSky = null
-      isDark.value = target.value
+      displayedSky.value = target.value
     }
     document.documentElement.dataset.scene = next.id
     scene.value = next
@@ -138,7 +151,7 @@ export function useSceneSchedule(isDark, listening) {
     if (next.id !== scene.value.id && document.querySelector('.panorama')) {
       const image = new Image()
       pending = image
-      image.src = sceneImage(sky.value.night ? 'night' : 'day', next.id)
+      image.src = sceneImage(sky.value.phase, next.id)
       image
         .decode()
         .then(() => {
@@ -164,8 +177,16 @@ export function useSceneSchedule(isDark, listening) {
     const root = document.documentElement
     if (root.dataset.sessionScene) memory.set(sceneKey, root.dataset.sessionScene)
     if (root.dataset.sessionSky) memory.set(skyKey, root.dataset.sessionSky)
-    target.value = isDark.value = root.classList.contains('dark')
-    watch(isDark, (value) => root.classList.toggle('dark', value), { flush: 'sync' })
+    watch(
+      displayedSky,
+      (phase) => {
+        root.dataset.sky = phase
+        isDark.value = phase === 'night'
+        root.classList.toggle('dark', isDark.value)
+      },
+      { flush: 'sync' }
+    )
+    target.value = displayedSky.value = root.dataset.sky || 'day'
   }
   onMounted(() => {
     scene.value = { id: document.documentElement.dataset.scene || sceneIds[0], hours: 0 }
@@ -181,7 +202,7 @@ export function useSceneSchedule(isDark, listening) {
       options
     )
     document.addEventListener('visibilitychange', refresh, options)
-    watch(listening, refresh)
+    watch(() => route.path, refresh, { flush: 'post' })
     refresh()
   })
   onUnmounted(() => {
@@ -196,9 +217,11 @@ export function useSceneSchedule(isDark, listening) {
     rotation: computed(() => scene.value.hours),
     preview: computed(() => scene.value.preview),
     sky,
+    chooseSky,
+    displayedSky,
     setAutoSky,
     previewScene,
     choose
   })
-  return { toggleTheme, targetDark: target }
+  return { toggleTheme: () => chooseSky(nextPhase.value), nextPhase }
 }

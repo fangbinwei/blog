@@ -204,6 +204,9 @@ footer a,
   }
 }
 @media (prefers-reduced-motion: no-preference) {
+  .hero .intro {
+    transition: color 0.16s ease;
+  }
   html:has(.panorama),
   body:has(.panorama) {
     transition:
@@ -230,13 +233,20 @@ footer a,
 }
 :root {
   --day-sky: #e2f1f7;
+  --dusk-sky: #e2bbc0;
   --twilight-sky: #786479;
   --night-sky: #020f25;
+  --dusk-art: url('/dusk-summit.webp?v=2');
   --day-art: url('/day-summit.webp?v=2');
   --night-art: url('/night-summit.webp?v=2');
   --horizon: 83%;
   --sky: var(--day-sky);
   --landscape: var(--day-art);
+}
+:root[data-sky='dusk'] {
+  --afterglow: 1;
+  --sky: var(--dusk-sky);
+  --landscape: var(--dusk-art);
 }
 :root.dark {
   --sky: var(--night-sky);
@@ -245,24 +255,30 @@ footer a,
 :root[data-scene='rail'] {
   --horizon: 50%;
   --day-sky: #c1e8fb;
+  --dusk-sky: #d6b8be;
   --twilight-sky: #75607c;
   --night-sky: #001437;
+  --dusk-art: url('/dusk-rail.webp');
   --day-art: url('/day-rail.webp');
   --night-art: url('/night-rail.webp');
 }
 :root[data-scene='air'] {
   --horizon: 88%;
   --day-sky: #99d1df;
+  --dusk-sky: #d6b2ad;
   --twilight-sky: #6d586f;
   --night-sky: #03152e;
+  --dusk-art: url('/dusk-air.webp?v=2');
   --day-art: url('/day-air.webp?v=2');
   --night-art: url('/night-air.webp?v=2');
 }
 :root[data-scene='headland'] {
   --horizon: 85%;
   --day-sky: #f0e7de;
+  --dusk-sky: #e6b6ad;
   --twilight-sky: #786077;
   --night-sky: #07162b;
+  --dusk-art: url('/dusk-headland.webp?v=2');
   --day-art: url('/day-headland.webp?v=2');
   --night-art: url('/night-headland.webp?v=2');
 }
@@ -312,6 +328,43 @@ footer a,
 .hero .intro {
   width: clamp(168px, 14vw, 224px);
   color: #2159b0;
+}
+:root[data-sky='dusk'] .hero .intro {
+  color: #562744;
+}
+:root[data-sky='dusk'] header {
+  --nav-link: #27192d;
+  --nav-accent: #592138;
+  color: #27192d;
+}
+:root[data-sky='dusk'] header .find,
+:root[data-sky='dusk'] header .find kbd,
+:root[data-sky='dusk'] .logo {
+  color: #381f38;
+}
+:root[data-sky='dusk'] .actions .primary {
+  background: #442640;
+  border-color: #442640;
+}
+:root[data-sky='dusk'] .actions .primary:hover {
+  background: #682f49;
+}
+:root[data-sky='dusk'] .actions a:not(.primary) {
+  color: #392139;
+  border-color: #603e5866;
+  background: #fff4e69e;
+}
+:root[data-sky='dusk'] .actions a:not(.primary):hover {
+  background: #fff4e6;
+}
+.overlay::before {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  inset: 0 0 -30px;
+  z-index: -1;
+  background: linear-gradient(#ffe5dc96, transparent);
+  opacity: var(--afterglow, 0);
 }
 .dark .hero .intro {
   color: #a8ceff;
@@ -614,8 +667,27 @@ dialog::backdrop {
     width: 28px;
     height: 28px;
   }
+  .hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: -2;
+    background: linear-gradient(
+      162deg,
+      #ffdec2 0%,
+      #ebbcb3 18%,
+      #c6a4b6 34%,
+      #887a9d 50%,
+      transparent 68%
+    );
+    opacity: var(--afterglow, 0);
+  }
   :root:not(.dark) header nav {
     background: #f4fbff;
+  }
+  :root[data-sky='dusk'] header nav {
+    background: var(--paper);
   }
   :root {
     --hero-height: 530px;

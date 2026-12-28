@@ -1,10 +1,8 @@
 <script setup>
 import { useId, inject, ref, onMounted } from 'vue'
-import { useData } from 'vitepress'
 import { sceneImage } from './scenes.mjs'
 const clipId = useId()
-const { selected } = inject('sceneSchedule')
-const { isDark } = useData()
+const { displayedSky, selected } = inject('sceneSchedule')
 const mounted = ref(false)
 onMounted(() => (mounted.value = true))
 </script>
@@ -25,7 +23,7 @@ onMounted(() => (mounted.value = true))
     <g :clip-path="'url(#' + clipId + ')'">
       <image
         v-if="mounted"
-        :href="sceneImage(isDark ? 'night' : 'day', selected)"
+        :href="sceneImage(displayedSky, selected)"
         x="10"
         y="4"
         width="300"

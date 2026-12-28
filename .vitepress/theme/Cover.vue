@@ -269,6 +269,12 @@ const motif = computed(() => {
 .cabin {
   --tone: #6699a5;
 }
+:root[data-sky='dusk'] .cover {
+  --zenith: color-mix(in srgb, var(--tone) 44%, #986d8d);
+  --mist: color-mix(in srgb, var(--tone) 12%, #ffbd83);
+  --glow: #ffe5a0;
+  color: color-mix(in srgb, var(--tone) 25%, #38203d);
+}
 .dark .cover {
   --zenith: color-mix(in srgb, var(--tone) 19%, #091631);
   --mist: color-mix(in srgb, var(--tone) 66%, #193148);

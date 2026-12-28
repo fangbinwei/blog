@@ -1,14 +1,12 @@
 <script setup>
-import { useData } from 'vitepress'
 import { ref, inject, watch, onMounted, onUnmounted, computed } from 'vue'
 import TrailTouch from './TrailTouch.vue'
 import ScenePicker from './ScenePicker.vue'
 import { scenes } from './scenes.mjs'
-import { createSunCycle } from './sunCycle.mjs'
+import { createSunCycle, skyProgress } from './sunCycle.mjs'
 import { createCamera } from './camera.mjs'
 import { Pause, Play } from '@lucide/vue'
 
-const { isDark } = useData()
 defineProps({ listening: Boolean })
 const switchSky = inject('switchSky')
 const canvas = ref()
@@ -17,7 +15,7 @@ const available = ref(false)
 const touch = ref(false)
 const running = ref(false)
 const camera = createCamera()
-const { selected } = inject('sceneSchedule')
+const { selected, displayedSky } = inject('sceneSchedule')
 const artwork = computed(() => scenes.find((item) => item.id === selected.value) || scenes[0])
 const skyStyle = computed(() => {
   const orbit = artwork.value.orbit
@@ -29,6 +27,7 @@ let dispose
 onMounted(() => {
   const el = canvas.value
   const hero = el.closest('.hero')
+  const header = document.querySelector('header.overlay')
   const reduce = matchMedia('(prefers-reduced-motion: reduce)')
   if (!window.WebGL2RenderingContext || !window.IntersectionObserver || !window.ResizeObserver)
     return
@@ -46,12 +45,25 @@ onMounted(() => {
   const desktop = matchMedia('(min-width: 721px) and (any-hover: hover) and (any-pointer: fine)')
   const active = () => !paused.value && visible && !document.hidden && available.value
 
-  const cycle = createSunCycle(isDark.value)
-  switchSky.value = (night) => {
+  const cycle = createSunCycle(skyProgress[displayedSky.value])
+  const stops = [
+    [0, 'day'],
+    [skyProgress.dusk, 'dusk'],
+    [0.5, 'twilight'],
+    [1, 'night']
+  ]
+  switchSky.value = (phase) => {
     if (!active() || !scene || reduce.matches) return false
-    cycle.setTarget(night)
-    scene.prepareSky()
+    cycle.setTarget(skyProgress[phase])
+    if (!cycle.moving) clearSkyStyles()
+    else scene.prepareSky(phase)
     return true
+  }
+
+  function clearSkyStyles() {
+    hero.style.removeProperty('--sky')
+    hero.style.removeProperty('--afterglow')
+    header?.style.removeProperty('--afterglow')
   }
 
   function updateSky(finish = false, dt = 0) {
@@ -59,17 +71,27 @@ onMounted(() => {
     if (finish) cycle.finish()
     else cycle.advance(dt, scene.skyReady)
     // Continue the sky above the crop and under the panorama's feathered edges.
-    if (cycle.progress > 0 && cycle.progress < 1) {
-      const mix = cycle.skyMix
-      const before = mix < 50
-      const from = before ? '--day-sky' : '--twilight-sky'
-      const to = before ? '--twilight-sky' : '--night-sky'
+    const p = cycle.progress
+    if (cycle.moving) {
+      const index = Math.max(
+        1,
+        stops.findIndex(([position]) => position >= p)
+      )
+      const [to, end] = stops[index]
+      const [from, start] = stops[index - 1]
+      const f = (p - from) / (to - from)
+      // Keep the soft top of the mobile sky in step with the sun, particularly
+      // when the navigation changes to light text in the opposite direction.
+      const mix = f * f * (3 - 2 * f)
+      const glow = end === 'dusk' ? mix : start === 'dusk' ? 1 - mix : 0
+      hero.style.setProperty('--afterglow', glow)
+      header?.style.setProperty('--afterglow', glow)
       hero.style.setProperty(
         '--sky',
-        `color-mix(in srgb, var(${from}), var(${to}) ${before ? mix * 2 : mix * 2 - 100}%)`
+        `color-mix(in srgb, var(--${start}-sky), var(--${end}-sky) ${100 * mix}%)`
       )
-    } else hero.style.removeProperty('--sky')
-    if (isDark.value !== cycle.night) isDark.value = cycle.night
+    } else clearSkyStyles()
+    displayedSky.value = cycle.night ? 'night' : p >= skyProgress.dusk / 2 ? 'dusk' : 'day'
   }
 
   function render() {
@@ -190,11 +212,11 @@ onMounted(() => {
     render()
   })
   watch(paused, sync)
-  watch(isDark, (night) => {
+  watch(displayedSky, (phase) => {
     // Also support changes coming from another tab or the static fallback.
-    if (night !== cycle.night) {
-      cycle.finish(night)
-      hero.style.removeProperty('--sky')
+    if (!cycle.moving && skyProgress[phase] !== cycle.progress) {
+      cycle.finish(skyProgress[phase])
+      clearSkyStyles()
       render()
     }
   })
@@ -247,6 +269,9 @@ canvas {
   background: #fff7bf;
   box-shadow: 0 0 32px 8px #ffd576ac;
 }
+:root[data-sky='dusk'] .disc {
+  display: none;
+}
 .dark .disc {
   background: #fff8dc;
   box-shadow: 0 0 30px 5px #c3deff55;
@@ -281,6 +306,11 @@ canvas {
 .motion {
   width: 34px;
   padding: 0;
+}
+@media (max-width: 720px) {
+  .scene-controls {
+    bottom: 11px;
+  }
 }
 .motion:has(span) {
   width: auto;

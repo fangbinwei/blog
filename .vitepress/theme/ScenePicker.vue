@@ -1,12 +1,19 @@
 <script setup>
 import { inject, onUnmounted, ref } from 'vue'
-import { useData } from 'vitepress'
-import { Images, Check, X, Shuffle, ArrowRight, BookOpen } from '@lucide/vue'
+import { Sun, Sunset, Moon, Images, Check, X, Shuffle, ArrowRight, BookOpen } from '@lucide/vue'
 import { data as posts } from './posts.data.js'
-import { scenes, intervals, sceneImage } from './scenes.mjs'
+import { scenes, intervals, sceneImage, skyNames } from './scenes.mjs'
 
-const { selected: current, rotation, preview, sky, setAutoSky, choose } = inject('sceneSchedule')
-const { isDark } = useData()
+const {
+  selected: current,
+  rotation,
+  preview,
+  sky,
+  setAutoSky,
+  chooseSky,
+  choose
+} = inject('sceneSchedule')
+const skyIcons = { day: Sun, dusk: Sunset, night: Moon }
 const picker = ref()
 const opened = ref(false)
 const pending = ref('')
@@ -35,7 +42,7 @@ async function load(id, hours = 0) {
   if (id !== current.value) {
     pending.value = id
     const image = new Image()
-    image.src = sceneImage(isDark.value ? 'night' : 'day', id)
+    image.src = sceneImage(sky.value.phase, id)
     try {
       await image.decode()
     } catch {
@@ -62,6 +69,18 @@ async function load(id, hours = 0) {
         </button>
         <button type="button" aria-label="关闭" @click="picker.close()"><X /></button>
       </div>
+      <div class="light" role="group" aria-label="场景光照">
+        <button
+          v-for="(name, phase) in skyNames"
+          :key="phase"
+          type="button"
+          :aria-pressed="sky.phase === phase"
+          :disabled="!!pending"
+          @click="chooseSky(phase)"
+        >
+          <component :is="skyIcons[phase]" />{{ name }}
+        </button>
+      </div>
       <div v-if="opened" class="choices" :aria-busy="!!pending">
         <button
           v-for="item in scenes"
@@ -71,12 +90,7 @@ async function load(id, hours = 0) {
           :aria-pressed="current === item.id"
           @click="load(item.id)"
         >
-          <img
-            :src="sceneImage(isDark ? 'night' : 'day', item.id, true)"
-            alt=""
-            width="480"
-            height="240"
-          />
+          <img :src="sceneImage(sky.phase, item.id, true)" alt="" width="480" height="240" />
           <span>{{ item.title }} <Check v-if="current === item.id" /></span>
           <small>{{ pending === item.id ? '加载中…' : item.medium }}</small>
         </button>
@@ -117,12 +131,15 @@ async function load(id, hours = 0) {
         </label>
         <label for="auto-sky">
           <span
-            >自动切换昼夜
-            <small v-if="sky.temporary">{{
-              sky.night ? '临时夜景，18:00 恢复自动' : '临时日景，06:00 恢复自动'
-            }}</small>
-            <small v-else-if="sky.auto">当地时间 06:00 至 18:00 为白天</small>
-            <small v-else>已固定{{ sky.night ? '夜景' : '日景' }}，可用页顶按钮切换</small>
+            >跟随当地时间
+            <small v-if="sky.preview">正在预览{{ skyNames[sky.phase] }}，不影响偏好</small>
+            <small v-else-if="sky.temporary"
+              >临时{{ skyNames[sky.phase] }}，{{
+                String(new Date(sky.until).getHours()).padStart(2, '0')
+              }}:00 恢复自动</small
+            >
+            <small v-else-if="sky.auto">06:00 白天 · 17:00 黄昏 · 19:00 夜晚</small>
+            <small v-else>已固定{{ skyNames[sky.phase] }}，可用页顶按钮切换</small>
           </span>
           <input
             type="checkbox"
@@ -272,6 +289,33 @@ input:focus-visible,
 select:focus-visible {
   outline: 3px solid #78a8fc;
   outline-offset: 3px;
+}
+.light {
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  background: var(--panel);
+  border-radius: 10px;
+  margin-bottom: 16px;
+}
+.light button {
+  flex: 1;
+  min-height: 36px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+  color: var(--vp-c-text-2);
+  border-radius: 8px;
+}
+.light button:is([aria-pressed='true'], :hover) {
+  color: var(--vp-c-brand-1);
+}
+.light button[aria-pressed='true'] {
+  background: var(--paper);
+  box-shadow: 0 1px 4px #40212e1a;
+  font-weight: 600;
 }
 .choices {
   display: grid;

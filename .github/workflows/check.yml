@@ -110,8 +110,13 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
+          # Wrangler prints a deployment-specific URL. Keep both streams out of public logs.
           "$RUNNER_TEMP/pages/node_modules/.bin/wrangler" pages deploy .vitepress/pages-mirror \
-            --project-name sola-sleepwalker --branch main --commit-hash "$GITHUB_SHA"
+            --project-name sola-sleepwalker --branch main --commit-hash "$GITHUB_SHA" >/dev/null 2>&1 || {
+              status=$?
+              echo "::error::Pages upload failed (exit $status). Check the Cloudflare dashboard and deployment credentials."
+              exit "$status"
+            }
       - name: Check public Pages mirror
         if: inputs.target != 'oss'
         run: node scripts/verify-release.mjs pages

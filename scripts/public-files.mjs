@@ -23,6 +23,8 @@ export function publicFiles(root) {
     if (entry.isDirectory()) continue
     const file = join(entry.parentPath, entry.name)
     const path = '/' + relative(root, file).replaceAll('\\', '/')
+    if (/\/maintenance\.local\.(?:md|html)$/i.test(path))
+      throw Error('Unexpected local maintenance notes: ' + path)
     if (/^\/(marks|scenes)(?:\/.*)?\.html$/i.test(path))
       throw Error('Unexpected gallery page: ' + path)
     if (entry.isSymbolicLink() || source.test(path)) throw Error('Unexpected public asset: ' + path)

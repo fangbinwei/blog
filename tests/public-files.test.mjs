@@ -16,6 +16,11 @@ function scan(name, text = '', dir = 'assets') {
   }
 }
 
+test('both builds reject local notes as raw files or rendered pages', () => {
+  for (const name of ['maintenance.local.md', 'maintenance.local.html'])
+    assert.throws(() => scan(name), /Unexpected local maintenance notes/)
+})
+
 test('keep comparison pages out of both builds without blocking scene thumbnails', () => {
   for (const dir of ['marks', 'scenes', 'scenes/blender'])
     assert.throws(() => scan('index.html', '', dir), /Unexpected gallery page/)

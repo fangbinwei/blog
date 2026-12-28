@@ -13,6 +13,9 @@ dist/
 .ruff_cache/
 __pycache__/
 
+# Local operating notes.
+maintenance.local.md
+
 # Local artwork and production tools.
 /artwork.md
 /scripts/render-dusk.mjs

@@ -1,5 +1,6 @@
 export const github = 'https://github.com/fangbinwei'
-export const mark = '/mark.svg?v=3'
+export const iconVersion = '?v=4'
+export const mark = '/mark.svg' + iconVersion
 export const guide = '/Algorithm/LeetCode/top100/leetcode-hot-100-guide.html'
 const screenBridge = {
   title: 'ScreenBridge',

@@ -12,3 +12,18 @@ dist/
 .claude/settings.local.json
 .ruff_cache/
 __pycache__/
+
+# Local artwork and production tools. Only the finished comparison pages ship.
+/artwork.md
+/scripts/render-dusk.mjs
+/scripts/sign-panoramas.mjs
+/design/*
+!/design/marks.html
+!/design/scenes.html
+!/design/studies/
+/design/studies/*
+!/design/studies/index.html
+!/design/studies/day-air-paint.webp
+!/design/studies/night-air-paint.webp
+!/design/studies/day-rail.webp
+!/design/studies/night-rail.webp

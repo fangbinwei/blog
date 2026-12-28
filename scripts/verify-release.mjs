@@ -16,8 +16,10 @@ const read = (path) => readFileSync(join(root, path.split('?')[0]))
 
 // Probe the same hashed bundles and versioned scene URLs that visitors request.
 const home = read('/index.html').toString()
-const mark = home.match(/href="(\/mark\.svg(?:\?v=\d+)?)"/)?.[1]
-if (!mark) throw new Error('Missing site icon in index.html')
+const mark = home.match(/href="(\/mark\.svg\?v=\d+)"/)?.[1]
+const favicon = home.match(/href="(\/favicon\.ico\?v=\d+)"/)?.[1]
+const touch = home.match(/href="(\/apple-touch-icon\.png\?v=\d+)"/)?.[1]
+if (!mark || !favicon || !touch) throw new Error('Missing versioned site icon in index.html')
 const css = home.match(/href="(\/assets\/style\.[\w-]+\.css)"/)?.[1]
 const app = home.match(/src="(\/assets\/app\.[\w-]+\.js)"/)?.[1]
 if (!css || !app) throw new Error('Missing VitePress stylesheet or app in index.html')
@@ -41,6 +43,8 @@ const paths = new Set([
   '/robots.txt',
   ...(mirror ? ['/marks/'] : []),
   mark,
+  favicon,
+  touch,
   css,
   app,
   ...scenes.flatMap((image) => [image, '/scenes' + image])
@@ -94,6 +98,9 @@ async function verify(path) {
       if (file.endsWith('.css') && mime !== 'text/css') throw new Error('CSS served as ' + mime)
       if (file.endsWith('.mp3') && mime !== 'audio/mpeg') throw new Error('MP3 served as ' + mime)
       if (file === mark && mime !== 'image/svg+xml') throw new Error('SVG served as ' + mime)
+      if (file === favicon && !['image/x-icon', 'image/vnd.microsoft.icon'].includes(mime))
+        throw new Error('ICO served as ' + mime)
+      if (file === touch && mime !== 'image/png') throw new Error('PNG served as ' + mime)
       if (file.includes('.webp') && mime !== 'image/webp') throw new Error('WebP served as ' + mime)
       if (mirror ? !/\bnoindex\b/i.test(robots) : /\b(noindex|none)\b/i.test(robots)) {
         throw new Error('Unexpected X-Robots-Tag: ' + (robots || '(absent)'))

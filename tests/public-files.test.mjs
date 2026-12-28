@@ -51,7 +51,7 @@ test('bundled models and source map directives fail the build', () => {
 test('images, shader comments, documentation and unrelated assets remain publishable', () => {
   for (const [name, text] of [
     ['air.webp', ''],
-    ['trail.js', 'const glsl = "// coordinates in design/blender/air.py"'],
+    ['trail.js', 'const glsl = "// coordinates from camera.py"'],
     ['notes.html', '<code>//# sourceMappingURL=main.js.map</code>'],
     ['search.js', 'const example = "//# sourceMappingURL=main.js.map"'],
     ['demo.webm', '']

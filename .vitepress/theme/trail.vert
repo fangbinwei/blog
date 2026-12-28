@@ -176,7 +176,7 @@ void main() {
     phase = time*.55+.58;
     opacity = study ? smoothstep(.46,.88,nightfall) : smoothstep(.14,.38,nightfall);
   } else if (id < 11 && landscape == 2) {
-    // Points projected from the bow, stern and cabin in design/blender/air.py.
+    // Projected positions of the lamps on the bow, stern and cabin.
     const vec2 lamps[3] = vec2[](
       vec2(.70890,.59475), vec2(.83633,.62278), vec2(.80210,.64199)
     );

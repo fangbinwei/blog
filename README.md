@@ -11,4 +11,4 @@ npm run dev
 
 `npm run check` 运行检查并构建站点，`npm run preview` 预览构建结果。
 
-[写作与维护](maintenance.md) · [头图制作](artwork.md)
+[写作与维护](maintenance.md)

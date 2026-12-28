@@ -3,9 +3,10 @@ import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import assert from 'node:assert/strict'
 import tracks from './tracks.json' with { type: 'json' }
-import { parseHTML } from 'linkedom'
+import { DOMParser, parseHTML } from 'linkedom'
 import sharp from 'sharp'
-import { placements } from './sign-panoramas.mjs'
+import { createHash } from 'node:crypto'
+import panoramas from '../tests/panoramas.json' with { type: 'json' }
 import legacy from '../tests/legacy.json' with { type: 'json' }
 import { apps, guide, projects, featuredTools, github, mark } from '../.vitepress/theme/site.js'
 import { sceneImage, scenes } from '../.vitepress/theme/scenes.mjs'
@@ -58,10 +59,27 @@ assert.deepEqual(
 )
 assert.ok(listen.querySelector('#play[aria-label="播放"]') && listen.querySelector('#seek'))
 assert.ok(!read('/feed.xml').includes('/listen/'))
-const icon = parseHTML(read(new URL(mark, origin).pathname)).document
+const { pathname: markPath, search: iconVersion } = new URL(mark, origin)
+assert.match(iconVersion, /^\?v=\d+$/)
+const icon = parseHTML(read(markPath)).document
 const initial = icon.querySelector('defs #sola')?.getAttribute('d')
 const favicon = icon.querySelector('svg > path')?.getAttribute('d')
 assert.ok(initial && favicon && initial !== favicon, 'Expected full and small S artwork')
+const ico = readFileSync(join(root, 'favicon.ico'))
+assert.deepEqual(ico.subarray(0, 6), Buffer.from([0, 0, 1, 0, 3, 0]), 'Expected a three-image ICO')
+const sizes = new Set()
+for (let i = 0; i < ico.readUInt16LE(4); i++) {
+  const entry = 6 + i * 16
+  sizes.add(ico[entry])
+  assert.equal(ico[entry], ico[entry + 1], 'Non-square favicon')
+  const length = ico.readUInt32LE(entry + 8)
+  assert.ok(length && ico.readUInt32LE(entry + 12) + length <= ico.length, 'Truncated ICO')
+}
+assert.deepEqual(sizes, new Set([16, 32, 48]))
+const touch = sharp(join(root, 'apple-touch-icon.png'))
+const { format, width, height } = await touch.metadata()
+assert.deepEqual([format, width, height], ['png', 180, 180])
+assert.ok((await touch.stats()).isOpaque, 'Transparent touch icon')
 const study = '/notes/airship.html'
 const sunset = '/notes/sunset.html'
 const agent = 'Codex（AI Agent）'
@@ -91,21 +109,10 @@ for (const { id } of scenes) {
     const image = sceneImage(phase, id)
     const thumbnail = sceneImage(phase, id, true)
     assert.ok(css.includes(image), image)
-    // Ensure the mark survives WebP encoding on the intended surface.
-    // Recompression alone should not create this many high-contrast pixels.
-    const { x, y } = placements[id]
-    const patch = { left: x - 24, top: y - 16, width: 48, height: 32 }
-    const [source, signed] = await Promise.all(
-      ['content/public', root].map((dir) =>
-        sharp(join(dir, new URL(image, origin).pathname))
-          .extract(patch)
-          .greyscale()
-          .raw()
-          .toBuffer()
-      )
-    )
-    const strokes = signed.filter((value, i) => Math.abs(value - source[i]) > 18)
-    assert.ok(strokes.length >= 100, 'Missing or faded fbw signature: ' + image)
+    // Check the approved final image without needing any private source files.
+    const name = new URL(image, origin).pathname.slice(1)
+    const bytes = readFileSync(join(root, name))
+    assert.equal(createHash('sha256').update(bytes).digest('hex'), panoramas[name], name)
     // The release job derives each thumbnail URL from the compiled stylesheet.
     assert.equal(thumbnail, '/scenes' + image)
     for (const asset of [image, thumbnail])
@@ -146,7 +153,18 @@ assert.ok(!home.querySelector('.shelf'))
 assert.ok(pages.get(guide).querySelector('.shelf'))
 for (const [file, doc] of pages) {
   const url = origin + file.replace(/\/index\.html$/, '/')
-  assert.equal(doc.querySelector('link[rel=icon]')?.getAttribute('href'), mark, file)
+  if (doc === home) assert.equal(doc.title, 'Sola', file)
+  else assert.match(doc.title, /^.+ \| Sola$/, file)
+  for (const selector of [
+    'meta[property="og:site_name"]',
+    'meta[name=apple-mobile-web-app-title]',
+    'meta[name=application-name]'
+  ])
+    assert.equal(doc.querySelector(selector)?.getAttribute('content'), 'Sola', file + selector)
+  const href = (selector) => doc.querySelector(selector)?.getAttribute('href')
+  assert.equal(href('link[rel=icon][type="image/svg+xml"]'), mark, file)
+  assert.equal(href('link[rel=icon][type="image/x-icon"]'), '/favicon.ico' + iconVersion, file)
+  assert.equal(href('link[rel=apple-touch-icon]'), '/apple-touch-icon.png' + iconVersion, file)
   if (file !== '/404.html')
     assert.equal(doc.querySelector('link[rel=canonical]')?.getAttribute('href'), url, file)
   assert.deepEqual(
@@ -196,6 +214,8 @@ for (const [file, doc] of pages) {
 const archive = pages.get('/guide/index.html')
 const urls = Array.from(archive.querySelectorAll('.year a'), (a) => a.getAttribute('href'))
 const rss = read('/feed.xml')
+const feed = new DOMParser().parseFromString(rss, 'text/xml')
+assert.equal(feed.querySelector('channel > title')?.textContent, 'Sola')
 const sitemap = read('/sitemap.xml')
 const vue = '/FrontEnd/Framework/Vue2.6.x/reactivePatch.html'
 const tapable = '/FrontEnd/Engineering/webpack/tapable.html'

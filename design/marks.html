@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="robots" content="noindex" />
-    <title>图标对比 · Sleepwalker</title>
+    <title>图标对比 · Sola</title>
     <link rel="icon" type="image/svg+xml" />
     <style>
       @font-face {
@@ -478,7 +478,7 @@
       </div>
       <div id="choices" role="group" aria-label="图标方案"></div>
       <footer>
-        <a href="./" download="Sleepwalker.html">下载对比页 ↓</a>
+        <a href="./" download="Sola.html">下载对比页 ↓</a>
       </footer>
       <details>
         <summary>拆开看看</summary>
@@ -549,7 +549,7 @@
         $('link[rel=icon]').href = 'data:image/svg+xml,' + encodeURIComponent(svg)
         $('.study a').href = $('link[rel=icon]').href
         $('.study a').download =
-          'Sleepwalker-' + id + (document.body.classList.contains('night') ? '-night' : '') + '.svg'
+          'Sola-' + id + (document.body.classList.contains('night') ? '-night' : '') + '.svg'
       }
       for (const [id, [name]] of Object.entries(marks)) {
         const b = document.createElement('button')

@@ -28,16 +28,10 @@ git diff -- .vitepress/notes.json
 npm run check
 ```
 
-## 制作素材
+## 更换素材
 
-- 图片制作见[头图记录](artwork.md)。[场景配置](.vitepress/theme/scenes.mjs)管理日月轨迹和图片地址。替换底图时同步更新脚本和样式中的资源版本，核对[构建时的落款位置](scripts/sign-panoramas.mjs)。开发服务器展示原稿，构建后用 `npm run preview` 检查签名。可用 [`?scene=headland&sky=dusk`](https://blog.solaz.top/?scene=headland&sky=dusk) 预览指定光照。
-- 需要重绘黄昏时先启动 `npm run dev`。确认原稿已备份，在装有 Chromium 和 Playwright 的环境中运行下方命令，替换实际端口和模块位置。脚本会覆盖黄昏底图和缩略图。
-
-```sh
-node scripts/render-dusk.mjs http://127.0.0.1:5173 /path/to/playwright-core
-```
-
-- [曲目清单](scripts/tracks.json)中的每个 ID 对应 `content/public/music/<id>.mp3` 和 `.vitepress/theme/waveforms/<id>.json`。建议整曲响度 −20 至 −18 LUFS，真峰值不超过 −1 dBTP。将成品解码后等分为 768 段，计算均方根振幅并按最大值归一化到 0–100。用 `npm run preview` 测试拖动进度，本地 Wrangler 可能忽略范围请求。
+- 将已确认可公开的成品放入 `content/public/`。[场景配置](.vitepress/theme/scenes.mjs)管理日月轨迹和图片地址。更换头图时核对缩略图、资源版本和[成品校验值](tests/panoramas.json)，用 [`?scene=headland&sky=dusk`](https://blog.solaz.top/?scene=headland&sky=dusk) 预览指定光照。
+- [曲目清单](scripts/tracks.json)中的每个 ID 对应 `content/public/music/<id>.mp3` 和 `.vitepress/theme/waveforms/<id>.json`。用 `npm run preview` 测试拖动进度，本地 Wrangler 可能忽略范围请求。
 
 ## 检查和发布
 

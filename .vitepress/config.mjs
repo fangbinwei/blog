@@ -2,13 +2,12 @@ import { defineConfig, createContentLoader } from 'vitepress'
 import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { listPosts } from './posts.mjs'
-import { mark, projects } from './theme/site.js'
-import { signPanoramas } from '../scripts/sign-panoramas.mjs'
+import { iconVersion, mark, projects } from './theme/site.js'
 import { sceneBoot } from './sceneBoot.mjs'
 import legacyImages from './legacyImages.json' with { type: 'json' }
 
 const origin = 'https://blog.solaz.top'
-const title = "Sleepwalker's Blog"
+const title = 'Sola'
 const xml = (s) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
 const archived = new Set()
 
@@ -24,7 +23,23 @@ export default defineConfig({
   head: [
     ['script', { id: 'restore-scene' }, sceneBoot],
     ['meta', { name: 'author', content: 'Sola' }],
-    ['link', { rel: 'icon', href: mark, type: 'image/svg+xml' }],
+    ['meta', { property: 'og:site_name', content: title }],
+    ['meta', { name: 'application-name', content: title }],
+    ['meta', { name: 'apple-mobile-web-app-title', content: title }],
+    [
+      'link',
+      {
+        rel: 'icon',
+        href: '/favicon.ico' + iconVersion,
+        sizes: '16x16 32x32 48x48',
+        type: 'image/x-icon'
+      }
+    ],
+    ['link', { rel: 'icon', href: mark, sizes: 'any', type: 'image/svg+xml' }],
+    [
+      'link',
+      { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' + iconVersion, sizes: '180x180' }
+    ],
     ['link', { rel: 'alternate', type: 'application/rss+xml', title, href: '/feed.xml' }]
   ],
   markdown: {
@@ -62,7 +77,6 @@ export default defineConfig({
     transformItems: (items) => items.filter((i) => !archived.has(i.url))
   },
   async buildEnd({ outDir }) {
-    await signPanoramas(outDir)
     const posts = await createContentLoader('**/*.md', { transform: listPosts }).load()
     const items = posts
       .map(

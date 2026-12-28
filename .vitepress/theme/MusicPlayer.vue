@@ -44,7 +44,6 @@ onMounted(() => {
   const requested = new URLSearchParams(location.search).get('track')
   selected.value = tracks.find((track) => track.id === requested) ?? tracks[0]
   document.addEventListener('keydown', shortcut)
-  audio.value.volume = 0.46
   observer = new ResizeObserver(([entry]) => {
     width.value = entry.contentRect.width
   })

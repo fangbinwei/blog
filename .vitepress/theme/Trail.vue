@@ -282,6 +282,11 @@ onUnmounted(() => {
 .panorama:has(.backdrop > img) {
   background-image: none;
 }
+/* A lost WebGL context can present opaque white. Keep the layout dimensions
+   for resize measurements, but show only the static scene and its disc. */
+.disc + canvas {
+  visibility: hidden;
+}
 .backdrop :deep(img),
 canvas {
   display: block;

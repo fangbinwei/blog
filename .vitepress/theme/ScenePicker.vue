@@ -1,6 +1,17 @@
 <script setup>
 import { inject, onUnmounted, ref } from 'vue'
-import { Sun, Sunset, Moon, Images, Check, X, Shuffle, ArrowRight, BookOpen } from '@lucide/vue'
+import {
+  Sun,
+  Sunset,
+  Moon,
+  Images,
+  Check,
+  X,
+  Shuffle,
+  ArrowRight,
+  BookOpen,
+  ChevronDown
+} from '@lucide/vue'
 import { data as posts } from './posts.data.js'
 import { scenes, intervals, sceneImage, skyNames, seasonNames } from './scenes.mjs'
 
@@ -12,7 +23,6 @@ const {
   skyLoading,
   season,
   chooseSeason,
-  setAutoSky,
   chooseSky,
   choose
 } = inject('sceneSchedule')
@@ -162,7 +172,7 @@ async function load(id, hours = 0) {
         <label for="rotation">
           <span
             >定时换景<small>{{
-              preview ? '正在预览，点选图片可固定' : '点选图片可固定场景'
+              preview ? '预览中，点图可固定' : '点选图片可固定场景'
             }}</small></span
           >
           <select
@@ -176,25 +186,32 @@ async function load(id, hours = 0) {
               {{ hours === 168 ? '每 7 天' : '每 ' + hours + ' 小时' }}
             </option>
           </select>
+          <ChevronDown aria-hidden="true" />
         </label>
-        <label for="auto-sky">
-          <span
-            >跟随当地时间
-            <small v-if="sky.preview">正在预览{{ skyNames[sky.phase] }}，不影响偏好</small>
-            <small v-else-if="sky.temporary"
-              >仅当前标签页 · 临时{{ skyNames[sky.phase] }}至
-              {{ String(new Date(sky.until).getHours()).padStart(2, '0') }}:00</small
-            >
-            <small v-else-if="sky.auto">06:00 白天 · 17:00 黄昏 · 19:00 夜晚</small>
-            <small v-else>已固定{{ skyNames[sky.phase] }}，可用页顶按钮切换</small>
+        <label for="sky-mode">
+          <span>
+            光照模式
+            <small v-if="sky.preview">预览{{ skyNames[sky.phase] }}，不影响偏好</small>
+            <small v-else-if="sky.mode === 'clock'">随昼夜自动切换</small>
+            <small v-else-if="sky.mode === 'tab'">关闭标签页后恢复自动</small>
+            <small v-else-if="sky.mode === 'until'">
+              {{ String(new Date(sky.until).getHours()).padStart(2, '0') }}:00 恢复自动
+            </small>
+            <small v-else>下次打开仍是{{ skyNames[sky.phase] }}</small>
           </span>
-          <input
-            type="checkbox"
-            role="switch"
-            id="auto-sky"
-            :checked="sky.auto"
-            @change="setAutoSky($event.target.checked)"
-          />
+          <select
+            id="sky-mode"
+            :disabled="!!pending"
+            :value="sky.preview ? 'preview' : sky.mode"
+            @change="chooseSky(sky.phase, $event.target.value)"
+          >
+            <option v-if="sky.preview" disabled value="preview">链接预览</option>
+            <option value="clock">跟随当地时间</option>
+            <option value="tab">仅当前标签页</option>
+            <option value="until">到下个时段</option>
+            <option value="fixed">始终固定</option>
+          </select>
+          <ChevronDown aria-hidden="true" />
         </label>
       </div>
     </div>
@@ -282,6 +299,7 @@ dialog {
   border-top: 1px solid var(--vp-c-divider);
 }
 .settings label {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -298,41 +316,25 @@ dialog {
   color: var(--vp-c-text-2);
 }
 select {
-  appearance: auto;
+  appearance: none;
+  flex: none;
+  width: 8.9em;
   border: 1px solid var(--vp-c-divider);
   background: var(--panel);
   color: var(--vp-c-text-1);
   border-radius: 8px;
-  padding: 6px 8px;
-  min-height: 36px;
+  padding: 6px 28px 6px 10px;
+  min-height: 40px;
   font: inherit;
   cursor: pointer;
 }
-input {
-  appearance: none;
-  flex: none;
-  width: 40px;
-  height: 24px;
-  border-radius: 24px;
-  background: var(--vp-c-text-2);
-  padding: 3px;
-  cursor: pointer;
+select + svg {
+  position: absolute;
+  right: 9px;
+  width: 15px;
+  color: var(--vp-c-text-2);
+  pointer-events: none;
 }
-input:before {
-  content: '';
-  display: block;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: var(--paper);
-}
-input:checked {
-  background: var(--vp-c-brand-1);
-}
-input:checked:before {
-  transform: translateX(16px);
-}
-input:focus-visible,
 select:focus-visible {
   outline: 3px solid #78a8fc;
   outline-offset: 3px;

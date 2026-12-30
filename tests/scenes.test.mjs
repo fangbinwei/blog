@@ -11,6 +11,7 @@ import {
   scenes,
   intervals,
   sceneKey,
+  skyChoice,
   skyKey,
   tabSkyKey,
   seasonKey,
@@ -294,23 +295,25 @@ test('automatic skies and first paint agree at all three local boundaries', () =
       assert.equal(sky.phase, phase)
       assert.equal(sky.night, phase === 'night')
       assert.equal(sky.until, +until)
-      assert.ok(sky.auto && !sky.temporary)
+      assert.equal(sky.mode, 'clock')
     }
+    assert.deepEqual(resolveSky(skyChoice('day', 'clock'), now), resolveSky(null, now))
     const root = boot('', undefined, now)
     assert.equal(root.dataset.sky, phase)
     assert.equal(root.dark, phase === 'night')
   }
 })
 
-test('only an explicit lock persists through dawn, dusk and nightfall', () => {
+test('a fixed choice persists across tabs and local time boundaries', () => {
   for (const now of [local(27, 6), local(27, 17), local(27, 19), local(28, 0)]) {
     for (const [choice, phase] of Object.entries(choices)) {
-      const value = 'fixed-' + choice
+      const value = skyChoice(phase, 'fixed')
+      assert.equal(value, 'fixed-' + choice)
       const sky = resolveSky(value, now)
       assert.equal(sky.phase, phase)
       assert.equal(sky.night, phase === 'night')
       assert.equal(sky.value, value)
-      assert.ok(!sky.auto && !sky.temporary)
+      assert.equal(sky.mode, 'fixed')
       assert.equal(sky.until, Infinity)
       const root = boot('', { getItem: (k) => (k === skyKey ? value : 'rail') }, now)
       assert.equal(root.dataset.sky, phase)
@@ -319,28 +322,54 @@ test('only an explicit lock persists through dawn, dusk and nightfall', () => {
   }
 })
 
-test('a temporary choice survives reload and midnight but never the next boundary', () => {
-  for (const [when, current, until] of [
-    [local(27, 2), 'dark', local(27, 6)],
-    [local(27, 6), 'light', local(27, 17)],
-    [local(27, 17), 'dusk', local(27, 19)],
-    [local(27, 19), 'dark', local(28, 6)]
+test('a manual choice stays in this tab across all boundaries, even if it matches the clock', () => {
+  const now = local(27, 20, 2)
+  for (const [choice, phase] of Object.entries(choices)) {
+    const manual = resolveSky(skyChoice(phase), now)
+    assert.equal(manual.mode, 'tab')
+    assert.equal(manual.until, Infinity)
+    assert.deepEqual(resolveSky(choice, now), manual)
+    const tab = { getItem: (key) => (key === tabSkyKey ? manual.value : null) }
+    for (const hour of [0, 6, 17, 19]) {
+      const later = local(28, hour)
+      assert.equal(resolveSky(manual.value, later).phase, phase)
+      assert.equal(boot('', undefined, later, '/listen/', tab).dataset.sky, phase)
+    }
+  }
+})
+
+test('only an explicit timer returns the tab to its local clock at the next boundary', () => {
+  for (const [when, until] of [
+    [local(27, 2), local(27, 6)],
+    [local(27, 6), local(27, 17)],
+    [local(27, 17), local(27, 19)],
+    [local(27, 19), local(28, 6)]
   ]) {
-    assert.deepEqual(resolveSky(current, when), resolveSky('clock', when))
-    for (const [choice, phase] of Object.entries(choices)) {
-      if (choice === current) continue
-      const override = resolveSky(choice, when)
-      assert.ok(override.auto && override.temporary)
+    for (const phase of Object.values(choices)) {
+      const override = resolveSky(skyChoice(phase, 'until'), when)
+      assert.equal(override.mode, 'until')
       assert.equal(override.phase, phase)
       assert.equal(override.night, phase === 'night')
       assert.equal(override.until, +until)
-      assert.equal(override.value, choice + '@' + Number(until))
       assert.deepEqual(resolveSky(override.value, new Date(+until - 1)), override)
       assert.deepEqual(resolveSky(override.value, until), resolveSky('clock', until))
       const nextDay = local(28, when.getHours())
       assert.deepEqual(resolveSky(override.value, nextDay), resolveSky('clock', nextDay))
     }
   }
+})
+
+test('legacy deadlines migrate only while active, without creating an opt-in timer', () => {
+  const now = local(27, 20, 2)
+  const boundary = local(28, 6)
+  const old = 'dusk@' + Number(boundary)
+  const tab = { getItem: (key) => (key === tabSkyKey ? old : null) }
+  const migrated = resolveSky(old, now)
+  assert.deepEqual(migrated, resolveSky(skyChoice('dusk'), now))
+  assert.equal(boot('', undefined, now, '/', tab).dataset.sky, 'dusk')
+  assert.equal(resolveSky(migrated.value, boundary).phase, 'dusk')
+  assert.equal(resolveSky(old, boundary).mode, 'clock')
+  assert.equal(boot('', undefined, boundary, '/', tab).dataset.sky, 'day')
 })
 
 test('a dusk preview leaves the saved sky and scene untouched', () => {
@@ -366,11 +395,12 @@ test('a dusk preview leaves the saved sky and scene untouched', () => {
   assert.deepEqual(writes, [])
 })
 
-test('at 20:02 first paint ignores old local choices and scopes temporary daylight to one tab', () => {
+test('at 20:02 first paint ignores old local choices and scopes manual daylight to one tab', () => {
   const now = local(27, 20, 2)
   const daylight = resolveSky('light', now).value
   const tab = { getItem: (key) => (key === tabSkyKey ? daylight : null) }
-  for (const old of [null, 'light', 'dusk', 'clock', daylight, 'fixed-invalid']) {
+  const oldTimer = 'light@' + Number(local(28, 6))
+  for (const old of [null, daylight, 'dusk', 'clock', oldTimer, 'fixed-invalid']) {
     const storage = { getItem: (key) => (key === sceneKey ? 'headland' : old) }
     for (const path of ['/', '/listen/', '/notes/sunset.html']) {
       const fresh = boot('', storage, now, path)
@@ -387,7 +417,7 @@ test('at 20:02 first paint ignores old local choices and scopes temporary daylig
 
 test('a sleeping tab drops stale overrides and either storage can be unavailable', () => {
   const now = local(27, 18, 59)
-  const choice = resolveSky('light', now).value
+  const choice = resolveSky(skyChoice('day', 'until'), now).value
   const tab = { getItem: () => choice }
   const blocked = {
     getItem() {

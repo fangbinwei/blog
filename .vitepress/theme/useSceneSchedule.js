@@ -8,7 +8,7 @@ import {
   resolveSeason,
   skyKey,
   tabSkyKey,
-  skyModes,
+  skyChoice,
   savedSky,
   scenePreview,
   listeningHref,
@@ -99,8 +99,8 @@ export function useSceneSchedule(isDark) {
     else change()
   }
 
-  function applySky(mode) {
-    const manual = mode !== undefined
+  function applySky(choice) {
+    const manual = choice !== undefined
     if (manual) {
       const url = new URL(location.href)
       if (url.searchParams.has('sky')) {
@@ -111,27 +111,21 @@ export function useSceneSchedule(isDark) {
     const persistent = read(skyKey)
     const tab = read(tabSkyKey)
     const previous = pendingSky.value?.previous ?? { sky: sky.value, persistent, tab }
-    const next = resolveSky(mode ?? savedSky(persistent, tab), new Date(), location.search)
+    const next = resolveSky(choice ?? savedSky(persistent, tab), new Date(), location.search)
     if (!next.preview) {
-      const lock = next.auto ? null : next.value
-      const temporary = next.temporary ? next.value : null
+      const lock = next.mode === 'fixed' ? next.value : null
+      const session = next.mode === 'tab' || next.mode === 'until' ? next.value : null
       if (persistent !== lock) save(skyKey, lock)
-      if (tab !== temporary) save(tabSkyKey, temporary)
+      if (tab !== session) save(tabSkyKey, session)
     }
     sky.value = next
     setSky(next.phase, manual, previous)
   }
 
-  function chooseSky(phase) {
-    const mode = skyModes[phase]
-    applySky(sky.value.auto ? mode : 'fixed-' + mode)
+  function chooseSky(phase, mode = sky.value.mode === 'clock' ? 'tab' : sky.value.mode) {
+    applySky(skyChoice(phase, mode))
     if (pending) refresh()
     else schedule()
-  }
-
-  function setAutoSky(enabled) {
-    applySky(enabled ? 'clock' : 'fixed-' + skyModes[target.value])
-    schedule()
   }
 
   function apply(next, when = season.value) {
@@ -283,7 +277,6 @@ export function useSceneSchedule(isDark) {
     chooseSeason,
     chooseSky,
     displayedSky,
-    setAutoSky,
     previewScene,
     choose
   })

@@ -90,36 +90,43 @@ export function resolveScene(ids, periods, stored, preview, now, random = Math.r
 export const skyNames = { day: '白天', dusk: '黄昏', night: '夜晚' }
 export const skyModes = { day: 'light', dusk: 'dusk', night: 'dark' }
 
+// A manual choice has no deadline unless the reader asks for one.
+export function skyChoice(phase, mode = 'tab') {
+  if (mode === 'clock') return 'clock'
+  const name = skyModes[phase]
+  return mode === 'tab' ? name : mode + '-' + name
+}
+
 // Only an explicit lock belongs to the whole site. Ignore old local overrides,
 // even when their original deadline is still in the future.
 export function savedSky(persistent, tab, modes = skyModes) {
-  if (Object.values(modes).some((mode) => persistent === 'fixed-' + mode)) return persistent
-  return tab?.includes('@') ? tab : null
+  const names = Object.values(modes)
+  if (names.some((name) => persistent === 'fixed-' + name)) return persistent
+  return names.includes(tab) || tab?.includes('@') ? tab : null
 }
 
 // Stringified into the head. Preserve the original light/dark storage keys.
 // A shared preview changes just this view, leaving the reader's clock intact.
 export function resolveSky(value, now, search = '', storage = skyModes) {
-  const phases = Object.keys(storage)
   const hour = now.getHours()
   const current = hour < 6 || hour >= 19 ? 'night' : hour < 17 ? 'day' : 'dusk'
   const boundary = new Date(now)
   boundary.setHours(hour < 6 ? 6 : hour < 17 ? 17 : hour < 19 ? 19 : 30, 0, 0, 0)
   const until = boundary.getTime()
-  const locked = phases.find((phase) => value === 'fixed-' + storage[phase])
-  const choice = phases.find(
-    (phase) => value === storage[phase] || value === storage[phase] + '@' + until
-  )
-  const temporary = !!choice && choice !== current
-  const preview = new URLSearchParams(search).get('sky')
-  const phase = phases.includes(preview) ? preview : locked || choice || current
-  return {
-    phase,
-    night: phase === 'night',
-    auto: !locked,
-    temporary,
-    until: locked ? Infinity : until,
-    value: locked ? value : temporary ? storage[choice] + '@' + until : 'clock',
-    preview: phases.includes(preview)
+  let setting = { phase: current, mode: 'clock', value: 'clock', until }
+  for (const [phase, name] of Object.entries(storage)) {
+    const timer = 'until-' + name
+    if (value === 'fixed-' + name) {
+      setting = { phase, mode: 'fixed', value, until: Infinity }
+    } else if (value === timer || value === timer + '@' + until) {
+      setting = { phase, mode: 'until', value: timer + '@' + until, until }
+    } else if (value === name || value === name + '@' + until) {
+      // Keep an active legacy tab choice, dropping its implicit timer.
+      setting = { phase, mode: 'tab', value: name, until: Infinity }
+    }
   }
+  const requested = new URLSearchParams(search).get('sky')
+  const preview = Object.keys(storage).includes(requested)
+  const phase = preview ? requested : setting.phase
+  return { ...setting, phase, night: phase === 'night', preview }
 }

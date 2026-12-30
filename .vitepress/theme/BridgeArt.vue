@@ -2,7 +2,7 @@
 import { useId, inject, ref, onMounted } from 'vue'
 import { sceneImage } from './scenes.mjs'
 const clipId = useId()
-const { displayedSky, selected, season } = inject('sceneSchedule')
+const { displayedSky, displayedScene } = inject('sceneSchedule')
 const mounted = ref(false)
 onMounted(() => (mounted.value = true))
 </script>
@@ -23,7 +23,7 @@ onMounted(() => (mounted.value = true))
     <g :clip-path="'url(#' + clipId + ')'">
       <image
         v-if="mounted"
-        :href="sceneImage(displayedSky, selected, false, season.id)"
+        :href="sceneImage(displayedSky, displayedScene.id, false, displayedScene.season)"
         x="10"
         y="4"
         width="300"

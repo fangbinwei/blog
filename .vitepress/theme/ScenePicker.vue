@@ -46,17 +46,31 @@ function cancel() {
 }
 onUnmounted(cancel)
 
-async function prepare(scene, next) {
+async function prepare(id, quarter) {
   if (pending.value) return false
   error.value = ''
-  if (scene === current.value && next === season.value.id) return true
+  const scene = id ?? current.value
+  const next = quarter ?? season.value.id
+  if (scene === current.value && next === season.value.id) return {}
   pending.value = scene === current.value ? 'season' : scene
   const image = new Image()
   request = image
-  image.src = sceneImage(sky.value.phase, scene, false, next)
+  const phase = sky.value.phase
+  image.src = sceneImage(phase, scene, false, next)
   try {
     await image.decode()
-    return request === image
+    if (request !== image) return false
+    // A clock boundary or a selection in another tab may have changed
+    // the other settings while this request was in flight.
+    if (
+      phase !== sky.value.phase ||
+      scene !== (id ?? current.value) ||
+      next !== (quarter ?? season.value.id)
+    ) {
+      pending.value = ''
+      return prepare(id, quarter)
+    }
+    return { image }
   } catch {
     if (request === image) error.value = '画面加载失败，请重试。'
     return false
@@ -69,7 +83,8 @@ async function prepare(scene, next) {
 }
 
 async function switchSeason(id) {
-  if (await prepare(current.value, id || season.value.current)) chooseSeason(id)
+  const ready = await prepare(null, id || season.value.current)
+  if (ready) chooseSeason(id, ready.image)
 }
 
 function shuffle() {
@@ -78,8 +93,9 @@ function shuffle() {
 }
 
 async function load(id, hours = 0) {
-  if (!(await prepare(id, season.value.id))) return
-  choose(id, hours)
+  const ready = await prepare(id)
+  if (!ready) return
+  choose(id, hours, ready.image)
   picker.value.close()
 }
 </script>

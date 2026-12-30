@@ -93,6 +93,9 @@
   background: linear-gradient(to bottom, var(--fade), transparent) 0 var(--hero-height) / 100% 330px
     no-repeat;
 }
+#main:has(.hero.misting) {
+  --fade: var(--edge);
+}
 /* The sky above the crop and the shore below it share the panorama's exposure.
    Switch the ink for contrast without switching the whole sheet underneath. */
 #main.sunrise {

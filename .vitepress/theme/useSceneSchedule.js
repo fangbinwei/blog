@@ -20,7 +20,9 @@ import {
 export function useSceneSchedule(isDark) {
   const route = useRoute()
   const scene = shallowRef({ id: sceneIds[0], hours: 0 })
+  const switchScene = shallowRef()
   const season = shallowRef(resolveSeason(null, new Date()))
+  const displayedScene = shallowRef({ id: sceneIds[0], season: season.value.id })
   const sky = shallowRef(resolveSky('clock', new Date()))
   const switchSky = shallowRef()
   const memory = new Map()
@@ -128,24 +130,29 @@ export function useSceneSchedule(isDark) {
     else schedule()
   }
 
-  function apply(next, when = season.value) {
+  function apply(next, when = season.value, poster) {
+    const changed = next.id !== scene.value.id
+    const newSeason = when.id !== season.value.id
     // A different scene can finish decoding in the requested light first.
-    if (
-      pendingSky.value &&
-      (next.id !== scene.value.id ||
-        when.id !== season.value.id ||
-        !document.querySelector('.panorama'))
-    ) {
+    if (pendingSky.value && (changed || newSeason || !document.querySelector('.panorama'))) {
       pendingSky.value = null
-      displayedSky.value = target.value
+      if (!poster || !switchScene.value) displayedSky.value = target.value
     }
-    document.documentElement.dataset.scene = next.id
-    document.documentElement.dataset.season = when.id
+    // Commit the selection and its deadline immediately. The painted scene
+    // and its CSS crop move together when the cloud bank reaches the camera.
     season.value = when
     scene.value = next
+    if (!changed && !newSeason) return
+    const reveal = () => {
+      document.documentElement.dataset.scene = next.id
+      document.documentElement.dataset.season = when.id
+      displayedScene.value = { id: next.id, season: when.id }
+    }
+    if (switchScene.value) switchScene.value(reveal, changed, poster, target.value)
+    else reveal()
   }
 
-  function chooseSeason(id) {
+  function chooseSeason(id, poster) {
     const url = new URL(location.href)
     if (url.searchParams.has('season')) {
       url.searchParams.delete('season')
@@ -153,11 +160,11 @@ export function useSceneSchedule(isDark) {
     }
     save(seasonKey, id)
     pending = null
-    apply(scene.value, resolveSeason(id, new Date()))
+    apply(scene.value, resolveSeason(id, new Date()), poster)
     schedule()
   }
 
-  function choose(id, hours) {
+  function choose(id, hours, poster) {
     // A personal choice ends an explicit URL preview, without losing other parameters.
     const url = new URL(location.href)
     if (url.searchParams.has('scene')) {
@@ -167,7 +174,7 @@ export function useSceneSchedule(isDark) {
     const next = hours ? { id, hours, until: Date.now() + hours * 3600000 } : { id, hours: 0 }
     save(sceneKey, hours ? JSON.stringify(next) : id)
     pending = null
-    apply(next)
+    apply(next, season.value, poster)
     schedule()
   }
 
@@ -189,6 +196,29 @@ export function useSceneSchedule(isDark) {
       timer = setTimeout(refresh, Math.min(60000, Math.max(1, next - Date.now())))
   }
 
+  async function prepareScene(next, when) {
+    const phase = target.value
+    const image = new Image()
+    pending = image
+    image.src = sceneImage(phase, next.id, false, when.id)
+    try {
+      await image.decode()
+    } catch {
+      if (pending !== image) return
+      pending = null
+      clearTimeout(timer)
+      timer = setTimeout(refresh, 60000)
+      return
+    }
+    if (pending !== image) return
+    // A simultaneous sky request may have failed and rolled back its
+    // light. Never display this poster under a different sky.
+    if (phase !== target.value) return prepareScene(next, when)
+    pending = null
+    apply(next, when, image)
+    schedule()
+  }
+
   function refresh() {
     if (document.hidden) return
     applySky()
@@ -204,23 +234,7 @@ export function useSceneSchedule(isDark) {
       (next.id !== scene.value.id || when.id !== season.value.id) &&
       document.querySelector('.panorama')
     ) {
-      const image = new Image()
-      pending = image
-      image.src = sceneImage(sky.value.phase, next.id, false, when.id)
-      image
-        .decode()
-        .then(() => {
-          if (pending !== image) return
-          pending = null
-          apply(next, when)
-          schedule()
-        })
-        .catch(() => {
-          if (pending !== image) return
-          pending = null
-          clearTimeout(timer)
-          timer = setTimeout(refresh, 60000)
-        })
+      prepareScene(next, when)
     } else {
       pending = null
       apply(next, when)
@@ -244,7 +258,9 @@ export function useSceneSchedule(isDark) {
     target.value = displayedSky.value = root.dataset.sky || 'day'
   }
   onMounted(() => {
-    scene.value = { id: document.documentElement.dataset.scene || sceneIds[0], hours: 0 }
+    const id = document.documentElement.dataset.scene || sceneIds[0]
+    displayedScene.value = { id, season: season.value.id }
+    scene.value = { id, hours: 0 }
     events = new AbortController()
     const options = { signal: events.signal }
     window.addEventListener('pageshow', refresh, options)
@@ -269,6 +285,8 @@ export function useSceneSchedule(isDark) {
   provide('switchSky', switchSky)
   provide('sceneSchedule', {
     selected: computed(() => scene.value.id),
+    displayedScene,
+    switchScene,
     rotation: computed(() => scene.value.hours),
     preview: computed(() => scene.value.preview),
     sky,

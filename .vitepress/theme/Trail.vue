@@ -5,22 +5,24 @@ import ScenePicker from './ScenePicker.vue'
 import { scenes } from './scenes.mjs'
 import { createSunCycle, skyProgress } from './sunCycle.mjs'
 import { createCamera } from './camera.mjs'
+import { createMistCycle } from './mistCycle.mjs'
 import { Pause, Play } from '@lucide/vue'
 
 defineProps({ listening: Boolean })
 const switchSky = inject('switchSky')
 const canvas = ref()
+const clouds = ref()
 const backdrop = ref()
 const paused = ref(false)
 const available = ref(false)
 const touch = ref(false)
 const running = ref(false)
 const camera = createCamera()
-const { selected, season, displayedSky } = inject('sceneSchedule')
-const seasonId = computed(() => season.value.id)
+const { displayedScene, displayedSky, switchScene } = inject('sceneSchedule')
+const selected = computed(() => displayedScene.value.id)
 const artwork = computed(() => ({
   ...(scenes.find((item) => item.id === selected.value) || scenes[0]),
-  season: seasonId.value
+  season: displayedScene.value.season
 }))
 const skyStyle = computed(() => {
   const orbit = artwork.value.orbit
@@ -34,25 +36,26 @@ onMounted(() => {
   const hero = el.closest('.hero')
   const main = hero.closest('main')
   const header = document.querySelector('header.overlay')
+  const veil = clouds.value
+  const mist = createMistCycle()
+  let fog, createMist, arrival, mistLight
   const reduce = matchMedia('(prefers-reduced-motion: reduce)')
   // Keep the decoded image itself under the canvas. Assigning the same URL
   // to a CSS background can start a second request when caching is disabled.
   let prepared, animate
   function showBackdrop(phase) {
-    if (prepared?.phase === phase) backdrop.value.replaceChildren(prepared.image)
+    if (prepared?.phase === phase) backdrop.value?.replaceChildren(prepared.image)
   }
   switchSky.value = (phase, image) => {
+    if (mist.entering) {
+      arrival = { phase, image }
+      return true
+    }
     prepared = { phase, image }
     showBackdrop(displayedSky.value)
     return animate?.(phase, image)
   }
   watch(displayedSky, showBackdrop)
-  watch(artwork, () => {
-    prepared = null
-    backdrop.value.replaceChildren()
-  })
-  if (!window.WebGL2RenderingContext || !window.IntersectionObserver || !window.ResizeObserver)
-    return
 
   const events = new AbortController()
   const options = { signal: events.signal }
@@ -68,6 +71,47 @@ onMounted(() => {
   const active = () => !paused.value && visible && !document.hidden && available.value
 
   const cycle = createSunCycle(skyProgress[displayedSky.value])
+  function endMist() {
+    mist.finish()
+    hero.classList.remove('misting')
+  }
+  switchScene.value = (reveal, changed, image, phase) => {
+    arrival = image ? { phase, image } : null
+    function commit() {
+      reveal()
+      prepared = arrival
+      arrival = null
+      if (prepared) {
+        cycle.finish(skyProgress[prepared.phase])
+        clearSkyStyles()
+        displayedSky.value = prepared.phase
+        showBackdrop(prepared.phase)
+      } else backdrop.value?.replaceChildren()
+    }
+    if (changed && image && active() && scene && createMist && !reduce.matches) {
+      try {
+        fog ??= createMist(veil, el)
+        if (!mist.active) mistLight = displayedSky.value
+        mist.begin(commit)
+        hero.classList.add('misting')
+        return
+      } catch {
+        createMist = null
+      }
+    }
+    mist.begin(commit)
+    endMist()
+  }
+  if (!window.WebGL2RenderingContext || !window.IntersectionObserver || !window.ResizeObserver)
+    return
+  veil.addEventListener(
+    'webglcontextlost',
+    () => {
+      createMist = null
+      endMist()
+    },
+    options
+  )
   const stops = [
     [0, 'day'],
     [skyProgress.dusk, 'dusk'],
@@ -147,18 +191,26 @@ onMounted(() => {
     // At 30 fps the fast propeller skips almost ten degrees per frame.
     // Reserve the higher idle rate for the close-up on fine-pointer desktops.
     const flight = selected.value === 'air' && desktop.matches && !reduce.matches
-    if (dt >= 1000 / (camera.moving || cycle.moving || flight ? 60 : 30) - 1) {
+    if (dt >= 1000 / (camera.moving || cycle.moving || mist.active || flight ? 60 : 30) - 1) {
       last = now
       elapsed += Math.min(dt, 80) / 1000
       camera.advance(Math.min(dt, 80))
       updateSky(false, dt)
       render()
+      if (mist.active) {
+        mist.advance(dt)
+        if (mist.active) fog.draw(mist, mistLight, artwork.value)
+        else endMist()
+      }
     }
     frame = requestAnimationFrame(tick)
   }
 
   function stop() {
     cancelAnimationFrame(frame)
+    endMist()
+    fog?.dispose()
+    fog = null
     updateSky(true)
     scene?.dispose()
     scene = null
@@ -170,6 +222,7 @@ onMounted(() => {
     cancelAnimationFrame(frame)
     running.value = active()
     if (!active()) {
+      endMist()
       if (cycle.moving || camera.pose.zoom || camera.moving) {
         updateSky(true)
         camera.center(true)
@@ -181,9 +234,10 @@ onMounted(() => {
     if (!scene) {
       loading = true
       try {
-        const { createTrail } = await import('./trail.js')
+        const trail = await import('./trail.js')
         if (!active() || events.signal.aborted) return
-        scene = createTrail(el, artwork.value)
+        scene = trail.createTrail(el, artwork.value)
+        createMist = trail.createMist
         resize()
         rendered.value = true
       } catch {
@@ -252,7 +306,7 @@ onMounted(() => {
   watch(artwork, (item) => {
     updateSky(true)
     camera.center(true)
-    scene?.select(item)
+    scene?.select(item, prepared)
     render()
   })
   watch(paused, sync)
@@ -273,6 +327,7 @@ onMounted(() => {
 })
 onUnmounted(() => {
   switchSky.value = null
+  switchScene.value = null
   dispose?.()
 })
 </script>
@@ -282,6 +337,7 @@ onUnmounted(() => {
     <span v-if="!rendered" class="disc" />
     <canvas ref="canvas" />
   </div>
+  <canvas ref="clouds" class="mist" aria-hidden="true" />
   <div class="scene-controls">
     <ScenePicker v-if="!listening" />
     <TrailTouch v-if="touch && available && !paused" :camera="camera" :active="running" />
@@ -305,6 +361,14 @@ onUnmounted(() => {
    for resize measurements, but show only the static scene and its disc. */
 .disc + canvas {
   visibility: hidden;
+}
+.mist {
+  z-index: -1;
+  pointer-events: none;
+  visibility: hidden;
+}
+.misting .mist {
+  visibility: visible;
 }
 .backdrop :deep(img),
 canvas {

@@ -2,6 +2,8 @@ import { skyProgress } from './sunCycle.mjs'
 import vertex from './trail.vert?raw'
 import fragment from './trail.frag?raw'
 import { airAsset, motionSheet, sceneImage } from './scenes.mjs'
+import { linkProgram } from './linkProgram.js'
+export { createMist } from './mist.js'
 
 // CSS owns the resting image. The camera and the moving airship reuse its cached pixels.
 export function createTrail(canvas, initial, { study = false } = {}) {
@@ -12,28 +14,7 @@ export function createTrail(canvas, initial, { study = false } = {}) {
     powerPreference: 'low-power'
   })
   if (!gl) throw new Error('WebGL 2 unavailable')
-  const program = gl.createProgram()
-  try {
-    for (const [type, source] of [
-      [gl.VERTEX_SHADER, vertex],
-      [gl.FRAGMENT_SHADER, fragment]
-    ]) {
-      const shader = gl.createShader(type)
-      gl.shaderSource(shader, source)
-      gl.compileShader(shader)
-      gl.attachShader(program, shader)
-      gl.deleteShader(shader)
-      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS))
-        throw new Error(gl.getShaderInfoLog(shader))
-    }
-    gl.linkProgram(program)
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS))
-      throw new Error(gl.getProgramInfoLog(program))
-  } catch (error) {
-    gl.deleteProgram(program)
-    throw error
-  }
-
+  const program = linkProgram(gl, vertex, fragment)
   const time = gl.getUniformLocation(program, 'time')
   const phase = gl.getUniformLocation(program, 'nightfall')
   const morning = gl.getUniformLocation(program, 'dawn')
@@ -125,8 +106,9 @@ export function createTrail(canvas, initial, { study = false } = {}) {
   const flags = sampler('airFlags', 4)
   gl.enable(gl.BLEND)
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
-  let id, quarter, seasonIndex
-  function select(item) {
+  let id, quarter, seasonIndex, source
+  function select(item, poster) {
+    source = poster
     if (id === 'air') {
       for (const layer of [rig, rotors, flags]) layer.reset(true)
     }
@@ -139,6 +121,11 @@ export function createTrail(canvas, initial, { study = false } = {}) {
     layers.forEach((layer) => layer.reset())
   }
   select(initial)
+  function loadLayer(index, decoded) {
+    const period = periods[index]
+    const image = decoded || (source?.phase === period ? source.image : undefined)
+    layers[index].load(sceneImage(period, id, false, quarter), undefined, image)
+  }
   return {
     select,
     get skyReady() {
@@ -151,8 +138,7 @@ export function createTrail(canvas, initial, { study = false } = {}) {
       layers.forEach((layer, i) => {
         // Retry on a new request, never on every frame of an animation.
         if (destination && layer.failed) layer.reset()
-        const poster = periods[i] === destination ? decoded : undefined
-        layer.load(sceneImage(periods[i], id, false, quarter), undefined, poster)
+        loadLayer(i, periods[i] === destination ? decoded : undefined)
       })
     },
     draw(
@@ -177,8 +163,7 @@ export function createTrail(canvas, initial, { study = false } = {}) {
       if (crossing && !this.skyReady) this.prepareSky()
       const index = Number(progress >= 0.5)
       const current = layers[index]
-      if (!between && (pose.zoom > 0 || (playing && id === 'air')))
-        current.load(sceneImage(periods[index], id, false, quarter))
+      if (!between && (pose.zoom > 0 || (playing && id === 'air'))) loadLayer(index)
       if (playing && id === 'air') {
         rotors.load(airAsset('motion', quarter), motionSheet)
         rig.load(airAsset('layers', quarter))

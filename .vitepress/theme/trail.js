@@ -36,6 +36,7 @@ export function createTrail(canvas, initial, { study = false } = {}) {
 
   const time = gl.getUniformLocation(program, 'time')
   const phase = gl.getUniformLocation(program, 'nightfall')
+  const morning = gl.getUniformLocation(program, 'dawn')
   const camera = gl.getUniformLocation(program, 'camera')
   const pass = gl.getUniformLocation(program, 'renderPass')
   const airborne = gl.getUniformLocation(program, 'airborne')
@@ -154,11 +155,19 @@ export function createTrail(canvas, initial, { study = false } = {}) {
         layer.load(sceneImage(periods[i], id, false, quarter), undefined, poster)
       })
     },
-    draw(t, progress, pose, playing, poster = false, moving = false) {
+    draw(
+      t,
+      progress,
+      pose,
+      playing,
+      poster = false,
+      { moving = false, dawn = 0, daylight = 0 } = {}
+    ) {
       gl.viewport(0, 0, canvas.width, canvas.height)
       gl.clear(gl.COLOR_BUFFER_BIT)
       gl.uniform1f(time, t)
       gl.uniform1f(phase, progress)
+      gl.uniform2f(morning, dawn, daylight)
       // The dusk poster includes the clipped solar disc. Reuse it while
       // resting, without downloading both endpoints or reshading every pixel.
       // An orbit that happens to sample .26 is not a parked dusk scene.

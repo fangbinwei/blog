@@ -2,6 +2,7 @@
 precision highp float;
 uniform float time;
 uniform float nightfall;
+uniform vec2 dawn;
 uniform vec3 camera;
 uniform highp int renderPass;
 uniform bool airborne;
@@ -230,6 +231,12 @@ void main() {
     // can disappear below each local horizon without painting over the art.
     kind = 7;
     float travel = 1.-smoothstep(0.,.5,abs(nightfall-.5));
+    if (landscape == 3) {
+      // In the morning, ease at the top of the arc, not under the water.
+      // The moon disappears at .543 and the solar limb clears the sea at .457.
+      float arc = 1.-abs(2.*nightfall-1.);
+      travel = mix(travel,arc*arc,dawn.x);
+    }
     center = orbit.xy*art;
     float low = orbit.z*art.y+52.;
     // The summer cloud clips the setting sun higher than the winter trees.
@@ -255,6 +262,7 @@ void main() {
     radius = vec2(640.,128.);
     phase = time*.55+.58;
     opacity = study ? smoothstep(.46,.88,nightfall) : smoothstep(.14,.38,nightfall);
+    opacity *= mix(1.,smoothstep(.35,.54,nightfall),dawn.x);
   } else if (id < 11 && landscape == 2) {
     // Projected positions of the lamps on the bow, stern and cabin.
     const vec2 lamps[3] = vec2[](
@@ -318,6 +326,7 @@ void main() {
       float edge = shoreline(y)-.022;
       center = vec2(min(x,edge-.025*c),y)*art;
       opacity = mix(.57,.37,nightfall)*smoothstep(.0,.05,b);
+      opacity *= mix(1.,smoothstep(.035,.16,abs(nightfall-.5)),dawn.x);
     } else {
       float x = id < 17 ? 70.+430.*a : 600.+397.*a;
       center = vec2(x,540.+depth*105.);

@@ -32,6 +32,7 @@ let dispose
 onMounted(() => {
   const el = canvas.value
   const hero = el.closest('.hero')
+  const main = hero.closest('main')
   const header = document.querySelector('header.overlay')
   const reduce = matchMedia('(prefers-reduced-motion: reduce)')
   // Keep the decoded image itself under the canvas. Assigning the same URL
@@ -86,6 +87,14 @@ onMounted(() => {
     hero.style.removeProperty('--daylight')
     hero.style.removeProperty('--afterglow')
     header?.style.removeProperty('--afterglow')
+    clearDawn()
+  }
+
+  function clearDawn() {
+    main.classList.remove('sunrise')
+    main.style.removeProperty('--morning-light')
+    main.style.removeProperty('--morning-mix')
+    main.style.removeProperty('--blue-hour')
   }
 
   function updateSky(finish = false, dt = 0) {
@@ -107,20 +116,30 @@ onMounted(() => {
       // Keep the soft top of the mobile sky in step with the sun, particularly
       // when the navigation changes to light text in the opposite direction.
       const mix = f * f * (3 - 2 * f)
-      const glow = end === 'dusk' ? mix : start === 'dusk' ? 1 - mix : 0
-      hero.style.setProperty('--daylight', start === 'day' ? 1 - mix : 0)
+      const { dawn, daylight } = cycle
+      const glow = (end === 'dusk' ? mix : start === 'dusk' ? 1 - mix : 0) * (1 - dawn)
+      const light = (start === 'day' ? 1 - mix : 0) * (1 - dawn) + daylight * dawn
+      hero.style.setProperty('--daylight', light)
       hero.style.setProperty('--afterglow', glow)
       header?.style.setProperty('--afterglow', glow)
-      hero.style.setProperty(
-        '--sky',
-        `color-mix(in srgb, var(--${start}-sky), var(--${end}-sky) ${100 * mix}%)`
-      )
+      const evening = `color-mix(in srgb, var(--${start}-sky), var(--${end}-sky) ${100 * mix}%)`
+      if (dawn) {
+        if (!main.classList.contains('sunrise')) main.classList.add('sunrise')
+        main.style.setProperty('--morning-light', `${100 * daylight}%`)
+        main.style.setProperty('--morning-mix', `${100 * dawn}%`)
+        const mist = 4 * daylight * (1 - daylight)
+        main.style.setProperty('--blue-hour', `${100 * mist * mist * dawn}%`)
+      } else if (main.classList.contains('sunrise')) clearDawn()
+      let sky = evening
+      if (dawn === 1) sky = 'var(--morning-sky)'
+      else if (dawn) sky = `color-mix(in srgb, ${evening}, var(--morning-sky) var(--morning-mix))`
+      hero.style.setProperty('--sky', sky)
     } else clearSkyStyles()
-    displayedSky.value = cycle.night ? 'night' : p >= skyProgress.dusk / 2 ? 'dusk' : 'day'
+    displayedSky.value = cycle.sky
   }
 
   function render() {
-    scene?.draw(elapsed, cycle.progress, camera.pose, running.value, false, cycle.moving)
+    scene?.draw(elapsed, cycle.progress, camera.pose, running.value, false, cycle)
   }
 
   function tick(now) {

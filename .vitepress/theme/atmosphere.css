@@ -50,7 +50,9 @@
   --shore: var(--dawn);
   --horizon-ink: var(--day-ink);
   --vp-c-brand-1: var(--day-accent);
-  --paper: color-mix(in srgb, var(--shore) 13%, white);
+  --day-paper: color-mix(in srgb, var(--dawn) 13%, white);
+  --night-paper: color-mix(in srgb, var(--night-shore) 28%, #090f1a);
+  --paper: var(--day-paper);
   --panel: color-mix(in srgb, var(--shore) 42%, white);
   --vp-c-divider: color-mix(in srgb, var(--horizon-ink) 19%, var(--paper));
   --vp-c-bg: var(--paper);
@@ -72,7 +74,7 @@
   --shore: var(--night-shore);
   --horizon-ink: var(--night-ink);
   --vp-c-brand-1: var(--night-accent);
-  --paper: color-mix(in srgb, var(--shore) 28%, #090f1a);
+  --paper: var(--night-paper);
   --panel: color-mix(in srgb, var(--shore) 70%, #111c29);
   --vp-code-block-bg: #0a101c;
   --vp-c-text-2: #b0bed1;
@@ -90,6 +92,48 @@
   --fade: color-mix(in srgb, var(--shore) 72%, var(--edge));
   background: linear-gradient(to bottom, var(--fade), transparent) 0 var(--hero-height) / 100% 330px
     no-repeat;
+}
+/* The sky above the crop and the shore below it share the panorama's exposure.
+   Switch the ink for contrast without switching the whole sheet underneath. */
+#main.sunrise {
+  --morning-sky: color-mix(
+    in srgb,
+    color-mix(in srgb, var(--night-sky), var(--day-sky) var(--morning-light)),
+    #417bb6 calc(0.58 * var(--blue-hour))
+  );
+  --morning-shore: color-mix(
+    in srgb,
+    color-mix(in srgb, var(--night-shore), var(--dawn) var(--morning-light)),
+    #58799d calc(0.4 * var(--blue-hour))
+  );
+  --morning-paper: color-mix(in srgb, var(--night-paper), var(--day-paper) var(--morning-light));
+  --secondary: var(--vp-c-text-2);
+  --accent: var(--vp-c-brand-1);
+  --morning-ink: #07162a;
+  --fade: color-mix(in srgb, var(--shore), var(--morning-shore) var(--morning-mix));
+  background-color: color-mix(in srgb, transparent, var(--morning-paper) var(--morning-mix));
+}
+.dark #main.sunrise {
+  --morning-ink: white;
+}
+#main.sunrise .columns {
+  --vp-c-text-2: color-mix(in srgb, var(--secondary), var(--morning-ink) var(--blue-hour));
+  --vp-c-brand-1: color-mix(in srgb, var(--accent), var(--morning-ink) var(--blue-hour));
+  --vp-c-divider: color-mix(in srgb, var(--vp-c-text-1) 19%, transparent);
+}
+#main.sunrise .intro {
+  color: color-mix(in srgb, #2159b0, var(--morning-ink) var(--blue-hour));
+}
+.dark #main.sunrise .intro {
+  color: color-mix(in srgb, #a8ceff, var(--morning-ink) var(--blue-hour));
+}
+#main.sunrise .cover stop {
+  transition: stop-color 0.32s ease;
+}
+@media (max-width: 720px) {
+  :root[data-scene='headland'] .sunrise .panorama {
+    mask-image: linear-gradient(transparent, black calc(20% + 0.1 * var(--blue-hour)));
+  }
 }
 .hero::after {
   content: '';

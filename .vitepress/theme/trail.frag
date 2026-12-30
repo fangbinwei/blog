@@ -1,6 +1,7 @@
 #version 300 es
 precision highp float;
 uniform float nightfall;
+uniform vec2 dawn; // morning weight, daylight shared with the page
 uniform bool study;
 uniform float time;
 uniform highp int landscape;
@@ -20,7 +21,34 @@ flat in float phase;
 flat in vec4 tileRect;
 out vec4 color;
 
-vec3 twilight(vec2 st, vec3 day, vec3 night) {
+float seaReflection(vec2 st) {
+  float depth = st.y-orbit.z;
+  float along = 2.2*(st.x-orbit.x)/(.034+.17*max(depth,0.));
+  return exp(-along*along)*smoothstep(-.01,.003,depth)*(1.-smoothstep(.08,.32,depth));
+}
+
+vec3 morning(vec2 st, vec3 day, vec3 night) {
+  // Diffuse light reaches the cliffs and sea before direct sunlight does.
+  float light = dawn.y;
+  float mist = 4.*light*(1.-light);
+  vec3 base = mix(night,day,light);
+  base *= mix(vec3(1.),vec3(.89,.995,1.065),mist);
+  if (landscape == 3) {
+    // Both exposures contain a silver path. Subdue it while both discs
+    // are below the horizon, then let the sun light the wave crests.
+    float path = seaReflection(st);
+    float shadow = 1.-smoothstep(.025,.18,abs(nightfall-.5));
+    base *= 1.-.165*path*shadow;
+    float rise = (1.-smoothstep(.33,.457,nightfall))*smoothstep(0.,.26,nightfall);
+    vec2 d = vec2(2.6*(st.x-orbit.x),st.y-orbit.z+.08);
+    float glow = exp(-dot(d,d)*26.);
+    float facet = smoothstep(.43,.94,dot(day,vec3(.24,.66,.10)));
+    base += rise*(vec3(.105,.068,.012)*glow+vec3(.20,.135,.04)*path*facet);
+  }
+  return base;
+}
+
+vec3 evening(vec2 st, vec3 day, vec3 night) {
   // Retain the published experiment's symmetric, sine-shaped afterglow.
   if (study) {
     float dusk = sin(3.14159*nightfall);
@@ -30,7 +58,7 @@ vec3 twilight(vec2 st, vec3 day, vec3 night) {
     return base + vec3(.39,.108,.03)*afterglow*dusk*smoothstep(.08,.49,day.b);
   }
   if (nightfall <= 0.) return day;
-  // Let the coast brighten while the moon is still over the water.
+  // Fade the coast into the night exposure as the moon rises.
   float nightStart = landscape == 3 ? .92 : .79;
   if (nightfall >= nightStart) return night;
   float sunset = smoothstep(.0,.26,nightfall);
@@ -59,13 +87,8 @@ vec3 twilight(vec2 st, vec3 day, vec3 night) {
   // Low offshore sun. The bright facets already present in the water
   // break the reflection into short strokes, leaving dark troughs between.
   if (landscape == 3) {
-    float depth = st.y-orbit.z;
-    float along = delta.x/(.034+.17*max(depth,0.));
-    float path = exp(-along*along)*smoothstep(-.01,.003,depth)*(1.-smoothstep(.08,.32,depth));
-    // The upper limb clears this horizon at about .365. Direct glints
-    // shouldn't precede the sunrise even when the sky is already bright.
     float reflection = 1.-smoothstep(.28,.39,nightfall);
-    shade += vec3(.47,.32,.095)*path*reflection*smoothstep(.43,.94,luma);
+    shade += vec3(.47,.32,.095)*seaReflection(st)*reflection*smoothstep(.43,.94,luma);
   } else if (landscape == 4) {
     shade += vec3(.33,.15,.012)*bright*smoothstep(.48,.63,st.y);
   }
@@ -74,6 +97,13 @@ vec3 twilight(vec2 st, vec3 day, vec3 night) {
   shade = mix(shade, max(shade,night*vec3(1.12,1.,.87)),lamp*(landscape==3 ? .85 : .52));
   // Cross directly from dusk to night, so windows never dim in between.
   return mix(mix(day,shade,sunset),night,blueHour);
+}
+
+vec3 twilight(vec2 st, vec3 day, vec3 night) {
+  if (dawn.x <= 0.) return evening(st,day,night);
+  vec3 sky = morning(st,day,night);
+  if (dawn.x >= 1.) return sky;
+  return mix(evening(st,day,night),sky,dawn.x);
 }
 
 vec3 panorama(vec2 st) {
@@ -316,7 +346,7 @@ void main() {
       float stripe = exp(-wave*wave/(width*width));
       float tip = exp(-34.*uv.x*uv.x-3.*uv.y*uv.y);
       tint = mix(vec3(1.,.985,.84),vec3(.64,.83,1.),nightfall);
-      tint = mix(tint,vec3(1.,.64,.35),sin(nightfall*3.14159)*.72);
+      tint = mix(tint,vec3(1.,.64,.35),sin(nightfall*3.14159)*.72*(1.-dawn.x));
       light = (1.-smoothstep(.28,1.,r))*(stripe*facet+.28*tip+.11*exp(-4.*r));
     } else if (kind == 3) {
       light = core + .28*exp(-4.*r);

@@ -1,0 +1,155 @@
+/* One set of URLs for the header, archive and article subjects. */
+:root {
+  --day-summit: url('/day-summit.webp?v=3');
+  --dusk-summit: url('/dusk-summit.webp?v=3');
+  --night-summit: url('/night-summit.webp?v=3');
+  --day-headland: url('/day-headland.webp?v=3');
+  --dusk-headland: url('/dusk-headland.webp?v=3');
+  --night-headland: url('/night-headland.webp?v=3');
+  --day-rail: url('/day-rail.webp?v=3');
+  --dusk-rail: url('/dusk-rail.webp?v=3');
+  --night-rail: url('/night-rail.webp?v=3');
+  --day-air: url('/day-air.webp?v=3');
+  --dusk-air: url('/dusk-air.webp?v=3');
+  --night-air: url('/night-air.webp?v=3');
+}
+:root[data-season='spring'] {
+  --day-summit: url('/day-summit-spring.webp?v=3');
+  --dusk-summit: url('/dusk-summit-spring.webp?v=3');
+  --night-summit: url('/night-summit-spring.webp?v=3');
+  --day-headland: url('/day-headland-spring.webp?v=3');
+  --dusk-headland: url('/dusk-headland-spring.webp?v=3');
+  --night-headland: url('/night-headland-spring.webp?v=3');
+  --day-rail: url('/day-rail-spring.webp?v=3');
+  --dusk-rail: url('/dusk-rail-spring.webp?v=3');
+  --night-rail: url('/night-rail-spring.webp?v=3');
+  --day-air: url('/day-air-spring.webp?v=3');
+  --dusk-air: url('/dusk-air-spring.webp?v=3');
+  --night-air: url('/night-air-spring.webp?v=3');
+}
+:root[data-season='autumn'] {
+  --day-summit: url('/day-summit-autumn.webp?v=3');
+  --dusk-summit: url('/dusk-summit-autumn.webp?v=3');
+  --night-summit: url('/night-summit-autumn.webp?v=3');
+  --day-headland: url('/day-headland-autumn.webp?v=3');
+  --dusk-headland: url('/dusk-headland-autumn.webp?v=3');
+  --night-headland: url('/night-headland-autumn.webp?v=3');
+  --day-rail: url('/day-rail-autumn.webp?v=3');
+  --dusk-rail: url('/dusk-rail-autumn.webp?v=3');
+  --night-rail: url('/night-rail-autumn.webp?v=3');
+  --day-air: url('/day-air-autumn.webp?v=3');
+  --dusk-air: url('/dusk-air-autumn.webp?v=3');
+  --night-air: url('/night-air-autumn.webp?v=3');
+}
+:root[data-season='winter'] {
+  --day-summit: url('/day-summit-winter.webp?v=3');
+  --dusk-summit: url('/dusk-summit-winter.webp?v=3');
+  --night-summit: url('/night-summit-winter.webp?v=3');
+  --day-headland: url('/day-headland-winter.webp?v=3');
+  --dusk-headland: url('/dusk-headland-winter.webp?v=3');
+  --night-headland: url('/night-headland-winter.webp?v=3');
+  --day-rail: url('/day-rail-winter.webp?v=3');
+  --dusk-rail: url('/dusk-rail-winter.webp?v=3');
+  --night-rail: url('/night-rail-winter.webp?v=3');
+  --day-air: url('/day-air-winter.webp?v=3');
+  --dusk-air: url('/dusk-air-winter.webp?v=3');
+  --night-air: url('/night-air-winter.webp?v=3');
+}
+
+/* Extend the top of each painting into the space behind mobile navigation. */
+:root[data-scene='rail'][data-season='spring'] {
+  --day-sky: #c8e6fd;
+  --dawn: #d9edf0;
+  --rail-join: #a2d7fc;
+}
+:root[data-scene='rail'][data-season='autumn'] {
+  --day-sky: #b9dcff;
+  --dawn: #efe4cf;
+  --rail-join: #59a6f4;
+}
+:root[data-scene='rail'][data-season='winter'] {
+  --day-sky: #c1dffd;
+  --dawn: #e3ecfb;
+  --rail-join: #8bc6fb;
+}
+:root[data-scene='air'][data-season='spring'] {
+  --day-sky: #b8ddd5;
+  --night-sky: #092139;
+  --dawn: #f6e2de;
+  --night-shore: #143041;
+}
+:root[data-scene='air'][data-season='autumn'] {
+  --day-sky: #b7d3e9;
+  --night-sky: #101738;
+  --dawn: #f6e3ca;
+  --night-shore: #272442;
+}
+:root[data-scene='air'][data-season='winter'] {
+  --day-sky: #afd6f5;
+  --night-sky: #05152e;
+  --dawn: #dfe9f7;
+  --night-shore: #162842;
+}
+:root[data-scene='summit'][data-season='spring'] {
+  --day-sky: #d3edea;
+  --dawn: #deebe2;
+  --night-shore: #102634;
+}
+:root[data-scene='summit'][data-season='autumn'] {
+  --day-sky: #e2e7ed;
+  --dawn: #ede2d4;
+  --night-shore: #222435;
+}
+:root[data-scene='summit'][data-season='winter'] {
+  --day-sky: #c5e0f4;
+  --dawn: #e8eef7;
+  --night-shore: #152840;
+}
+:root[data-scene='headland'][data-season='spring'] {
+  --day-sky: #e5efee;
+  --dawn: #e0ebe4;
+  --night-shore: #102635;
+}
+:root[data-scene='headland'][data-season='autumn'] {
+  --day-sky: #f0e3d9;
+  --night-sky: #0b132c;
+  --dawn: #f1e3d6;
+  --night-shore: #1c2439;
+}
+:root[data-scene='headland'][data-season='winter'] {
+  --day-sky: #e1eaf5;
+  --night-sky: #061736;
+  --dawn: #e2eaf5;
+  --night-shore: #172840;
+}
+
+/* The blossom branch passes directly behind the desktop controls. */
+@media (min-width: 721px) {
+  :root[data-scene='rail'][data-season='spring'] .overlay .tools {
+    position: relative;
+    isolation: isolate;
+  }
+  :root[data-scene='rail'][data-season='spring'] .overlay .tools::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: -22px -38px;
+    pointer-events: none;
+    background: color-mix(in srgb, var(--sky) 76%, transparent);
+    backdrop-filter: blur(6px);
+    mask-image: radial-gradient(ellipse 70% 65% at center, black 50%, transparent 82%);
+  }
+}
+@media (max-width: 720px) {
+  :root[data-sky='day'] {
+    --daylight: 1;
+  }
+  :root[data-scene='rail']:not([data-season='summer']) .hero {
+    background: linear-gradient(
+      180deg,
+      var(--sky) 17%,
+      color-mix(in srgb, var(--rail-join, var(--sky)) calc(100% * var(--daylight, 0)), var(--sky))
+        55%
+    );
+  }
+}

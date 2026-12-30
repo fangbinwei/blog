@@ -4,6 +4,7 @@ uniform float nightfall;
 uniform bool study;
 uniform float time;
 uniform highp int landscape;
+uniform highp int season;
 uniform vec3 orbit;
 uniform sampler2D dayMap;
 uniform sampler2D nightMap;
@@ -167,13 +168,19 @@ void main() {
     }
     float horizon = phase;
     if (landscape == 1) {
-      // Top of the low cloud, sampled in both paintings at ten-pixel intervals.
-      const float cloud[13] = float[](436.,433.,423.,417.,421.,422.,412.,
-                                      413.,410.,391.,379.,381.,374.);
+      // Horizon under the solar disc at ten-pixel intervals. In summer a
+      // low cloud crosses the ridge, in the other paintings it clears it.
+      const vec4 skyline[13] = vec4[](
+        vec4(436.,494.,494.,495.),vec4(433.,493.,494.,494.),vec4(423.,495.,496.,495.),
+        vec4(417.,486.,491.,492.),vec4(421.,465.,483.,490.),vec4(422.,457.,474.,489.),
+        vec4(412.,455.,468.,485.),vec4(413.,458.,472.,485.),vec4(410.,448.,468.,472.),
+        vec4(391.,442.,455.,471.),vec4(379.,442.,449.,462.),vec4(381.,441.,434.,458.),
+        vec4(374.,446.,434.,444.)
+      );
       float sampleX = clamp(6.+uv.x*15.6,0.,11.999);
       int i = int(sampleX);
-      float cloudY = mix(cloud[i],cloud[i+1],fract(sampleX));
-      horizon += (cloudY-724.*orbit.z)/156.;
+      float crest = mix(skyline[i][season],skyline[i+1][season],fract(sampleX));
+      horizon += (crest-724.*orbit.z)/156.;
     } else if (landscape == 4) {
       // Local saddle sampled every .005 of the panorama width from x=.63.
       const float peaks[9] = float[](.470,.491,.493,.483,.490,.494,.487,.477,.475);
@@ -182,7 +189,7 @@ void main() {
       float ridgeY = mix(peaks[i],peaks[i+1],fract(sampleX));
       horizon += (ridgeY-orbit.z)*724./156.;
     }
-    float edgeSoftness = landscape == 1 ? .046 : landscape == 2 ? .11 : .015;
+    float edgeSoftness = landscape == 1 && season == 0 ? .046 : landscape == 2 ? .11 : .015;
     float sky = 1.-smoothstep(horizon-edgeSoftness,horizon+edgeSoftness,uv.y);
     float halo = exp(-4.5*r)*(moon ? .14 : .46);
     if (landscape != 1) halo += .38*exp(-28.*r);
@@ -228,6 +235,14 @@ void main() {
     float ink = mix(.63,marks,detail);
     vec3 straw = mix(vec3(.53,.58,.25),vec3(1.,.94,.73),.43+.35*phase+.43*grain);
     vec3 blue = mix(vec3(.07,.19,.29),vec3(.61,.81,1.),.23+.20*phase+.40*grain);
+    if (season == 2) {
+      straw = mix(vec3(.77,.43,.11),vec3(1.,.98,.88),.24+.33*phase+.65*grain);
+      fringe = 1.35*grain*(1.-smoothstep(.046,.27+.12*grain,d));
+      ink = mix(.78, .23+.77*marks, detail);
+      blue = mix(vec3(.21,.24,.35),vec3(.86,.83,.89),.16+.48*grain);
+    } else if (season == 3) {
+      straw = vec3(.76,.51,.29);
+    }
     tint = mix(straw,blue,nightfall);
     light = max(.81*stem,fringe*ink)*smoothstep(.0,.41,h)*(1.-smoothstep(.89,1.,h));
   } else if (kind == 10) {
@@ -244,6 +259,28 @@ void main() {
     tint = mix(vec3(.92,1.,.98),vec3(1.,.83,.48),nightfall);
     float reflection = phase-.51*uv.x-.34*uv.y;
     light = exp(-4.*reflection*reflection) * (1.-smoothstep(.67,1.,max(p.x,p.y)));
+  } else if (kind == 13) {
+    // Subpixel coverage keeps even the small distant flakes from blinking.
+    float d = sqrt(r);
+    float aa = max(.12+.35*phase,.58*fwidth(d));
+    light = (1.-smoothstep(.50-aa,.50+aa,d))*min(1.,.55/aa)*(1.-smoothstep(.78,1.,d));
+    tint = mix(vec3(.995,1.,1.),vec3(.76,.88,1.),nightfall);
+    tint = mix(tint,vec3(1.,.86,.61),tileRect.x);
+  } else if (kind == 14) {
+    // A notched leading edge and a folded, pointed base. Turning edge-on
+    // changes both the projected width and which face catches the light.
+    float cleft = .23*exp(-21.*uv.y*uv.y)*smoothstep(.42,.88,uv.x);
+    vec2 local = vec2(uv.x+cleft,(uv.y+.14*phase*uv.x)/(1.+.29*uv.x));
+    float d = length(local);
+    float aa = max(.055,.54*fwidth(d));
+    light = (1.-smoothstep(.71-aa,.71+aa,d))*min(1.,.69/aa)*(1.-smoothstep(.82,1.,d));
+    float gleam = smoothstep(-1.,1.,phase-.6*uv.y+.27*uv.x);
+    tint = mix(vec3(.95,.49,.63),vec3(1.,.95,.95),gleam);
+    tint *= mix(vec3(1.),vec3(.72,.68,.97),nightfall);
+  } else if (kind == 15) {
+    tint = mix(vec3(.93,.99,1.),vec3(.69,.88,1.),nightfall);
+    float crystal = exp(-31.*r)+.41*exp(-13.*min(p.x,p.y))*(1.-smoothstep(.0,.88,r));
+    light = mix(crystal,.58*exp(-9.*r),phase);
   } else if (kind == 0) {
     light = exp(-4.*r)*(1.-smoothstep(.7,1.,r));
   } else if (kind == 1) {

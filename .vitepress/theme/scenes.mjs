@@ -1,3 +1,12 @@
+import { seasonIds } from '../../scripts/scene-assets.mjs'
+export {
+  seasonIds,
+  seasonNames,
+  sceneImage,
+  airAsset,
+  motionSheet
+} from '../../scripts/scene-assets.mjs'
+
 // Orbit coordinates are fractions of the original 3:1 frame (x, y, horizon).
 export const scenes = [
   { id: 'summit', title: '雪岭行者', medium: 'Blender · 写实', orbit: [0.65, 0.32, 0.5] },
@@ -8,16 +17,40 @@ export const scenes = [
 export const sceneKey = 'sola-scene'
 export const skyKey = 'sola-sky'
 export const tabSkyKey = 'sola-sky-tab'
+export const seasonKey = 'sola-season-tab'
 export const sceneIds = scenes.map(({ id }) => id)
 export const intervals = [1, 6, 24, 168]
 
-// Match the CSS request even if a browser has cached an older render.
-export function sceneImage(phase, id, thumbnail = false) {
-  return `${thumbnail ? '/scenes/' : '/'}${phase}-${id}.webp?v=3`
+// Also runs before first paint. Estimate the hemisphere from the representative
+// city of the device time zone (IANA zone.tab), without requesting coordinates.
+export function resolveSeason(value, now, search = '', zone, ids = seasonIds) {
+  if (zone === undefined) {
+    try {
+      zone = Intl.DateTimeFormat().resolvedOptions().timeZone
+    } catch {}
+  }
+  const [area, city] = (zone || '').split('/')
+  const south = {
+    America:
+      'Argentina Buenos_Aires Cordoba Catamarca Mendoza Jujuy La_Paz Noronha Belem Fortaleza Recife Araguaina Maceio Bahia Sao_Paulo Campo_Grande Cuiaba Santarem Porto_Velho Manaus Eirunepe Rio_Branco Santiago Coyhaique Punta_Arenas Guayaquil Lima Asuncion Montevideo',
+    Africa:
+      'Luanda Bujumbura Gaborone Kinshasa Lubumbashi Brazzaville Nairobi Maseru Blantyre Maputo Windhoek Kigali Mbabane Dar_es_Salaam Johannesburg Lusaka Harare',
+    Asia: 'Jakarta Pontianak Makassar Jayapura Dili',
+    Atlantic: 'Stanley South_Georgia St_Helena',
+    Indian: 'Cocos Christmas Chagos Comoro Antananarivo Mauritius Reunion Mahe Kerguelen Mayotte',
+    Pacific:
+      'Pago_Pago Rarotonga Easter Galapagos Fiji Kanton Enderbury Noumea Norfolk Nauru Niue Auckland Chatham Tahiti Marquesas Gambier Port_Moresby Bougainville Pitcairn Guadalcanal Fakaofo Tongatapu Funafuti Efate Wallis Apia'
+  }
+  const southern =
+    area === 'Australia' ||
+    area === 'Antarctica' ||
+    (typeof south[area] === 'string' && south[area].split(' ').includes(city))
+  const current = ids[Math.floor(((now.getMonth() + (southern ? 4 : 10)) % 12) / 3)]
+  const preview = new URLSearchParams(search).get('season')
+  const choice = ids.includes(preview) ? preview : value
+  const auto = !ids.includes(choice)
+  return { id: auto ? current : choice, current, auto, preview: ids.includes(preview) }
 }
-
-// A change to the propeller sheet layout requires a fresh URL and matching GLSL.
-export const motionSheet = { url: '/air-motion.webp?v=96', width: 1944, height: 1728 }
 
 // The same functions run in the head before first paint and when a tab resumes.
 export function scenePreview({ search }) {
@@ -26,10 +59,11 @@ export function scenePreview({ search }) {
 
 // Only forward explicit previews. Pinning a scheduled scene or sky in the
 // URL would stop it following the reader's rotation or local clock.
-export function listeningHref(scene, sky) {
+export function listeningHref(scene, sky, season) {
   const params = new URLSearchParams()
   if (scene.preview) params.set('scene', scene.id)
   if (sky.preview) params.set('sky', sky.phase)
+  if (season?.preview) params.set('season', season.id)
   const query = params.toString()
   return query ? '/listen/?' + query : '/listen/'
 }

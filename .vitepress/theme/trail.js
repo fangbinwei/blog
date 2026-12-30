@@ -1,7 +1,7 @@
 import { skyProgress } from './sunCycle.mjs'
 import vertex from './trail.vert?raw'
 import fragment from './trail.frag?raw'
-import { motionSheet, sceneImage } from './scenes.mjs'
+import { airAsset, motionSheet, sceneImage } from './scenes.mjs'
 
 // CSS owns the resting image. The camera and the moving airship reuse its cached pixels.
 export function createTrail(canvas, initial, { study = false } = {}) {
@@ -42,6 +42,7 @@ export function createTrail(canvas, initial, { study = false } = {}) {
   const bakedSun = gl.getUniformLocation(program, 'bakedSun')
   const orbit = gl.getUniformLocation(program, 'orbit')
   const landscape = gl.getUniformLocation(program, 'landscape')
+  const season = gl.getUniformLocation(program, 'season')
   gl.useProgram(program)
   gl.uniform1i(gl.getUniformLocation(program, 'study'), study)
 
@@ -110,12 +111,15 @@ export function createTrail(canvas, initial, { study = false } = {}) {
   const flags = sampler('airFlags', 4)
   gl.enable(gl.BLEND)
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
-  let id, posterImage
+  let id, posterImage, quarter, seasonIndex
   function select(item) {
     if (id === 'air') {
       for (const layer of [rig, rotors, flags]) layer.reset(true)
     }
     id = item.id
+    quarter = study ? 'summer' : item.season || 'summer'
+    seasonIndex = { summer: 0, spring: 1, autumn: 2, winter: 3 }[quarter]
+    gl.uniform1i(season, seasonIndex)
     posterImage = null
     gl.uniform1i(landscape, { rail: 1, air: 2, headland: 3, summit: 4 }[id])
     gl.uniform3fv(orbit, item.orbit)
@@ -130,9 +134,9 @@ export function createTrail(canvas, initial, { study = false } = {}) {
     prepareSky(destination) {
       if (destination === 'dusk' && !posterImage) {
         posterImage = new Image()
-        posterImage.src = sceneImage('dusk', id)
+        posterImage.src = sceneImage('dusk', id, false, quarter)
       }
-      layers.forEach((layer, i) => layer.load(sceneImage(periods[i], id)))
+      layers.forEach((layer, i) => layer.load(sceneImage(periods[i], id, false, quarter)))
     },
     draw(t, progress, pose, playing, poster = false) {
       gl.viewport(0, 0, canvas.width, canvas.height)
@@ -151,11 +155,11 @@ export function createTrail(canvas, initial, { study = false } = {}) {
       const index = Number(progress >= 0.5)
       const current = layers[index]
       if (!between && (pose.zoom > 0 || (playing && id === 'air')))
-        current.load(sceneImage(periods[index], id))
+        current.load(sceneImage(periods[index], id, false, quarter))
       if (playing && id === 'air') {
-        rotors.load(motionSheet.url, motionSheet)
-        rig.load('/air-layers.webp')
-        flags.load('/air-flags.webp')
+        rotors.load(airAsset('motion', quarter), motionSheet)
+        rig.load(airAsset('layers', quarter))
+        flags.load(airAsset('flags', quarter))
       }
       const ready = between ? this.skyReady : current.ready
       const projecting = (crossing || pose.zoom > 0) && ready
@@ -177,7 +181,14 @@ export function createTrail(canvas, initial, { study = false } = {}) {
       }
       gl.uniform1i(pass, 0)
       gl.uniform1i(bakedSun, resting && !projecting)
-      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, poster ? 1 : progress >= 0.5 ? 194 : 89)
+      const weather = playing && !study && id !== 'air'
+      const extra = weather && seasonIndex === 3 ? 72 : weather && seasonIndex === 1 ? 12 : 0
+      gl.drawArraysInstanced(
+        gl.TRIANGLE_STRIP,
+        0,
+        4,
+        poster ? 1 : (progress >= 0.5 ? 194 : 89) + extra
+      )
     },
     dispose() {
       layers.forEach((layer) => layer.dispose())

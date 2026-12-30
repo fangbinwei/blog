@@ -15,8 +15,12 @@ const available = ref(false)
 const touch = ref(false)
 const running = ref(false)
 const camera = createCamera()
-const { selected, displayedSky } = inject('sceneSchedule')
-const artwork = computed(() => scenes.find((item) => item.id === selected.value) || scenes[0])
+const { selected, season, displayedSky } = inject('sceneSchedule')
+const seasonId = computed(() => season.value.id)
+const artwork = computed(() => ({
+  ...(scenes.find((item) => item.id === selected.value) || scenes[0]),
+  season: seasonId.value
+}))
 const skyStyle = computed(() => {
   const orbit = artwork.value.orbit
   return { '--sun-x': orbit[0] * 100 + '%', '--sun-y': orbit[1] * 100 + '%' }
@@ -62,6 +66,7 @@ onMounted(() => {
 
   function clearSkyStyles() {
     hero.style.removeProperty('--sky')
+    hero.style.removeProperty('--daylight')
     hero.style.removeProperty('--afterglow')
     header?.style.removeProperty('--afterglow')
   }
@@ -84,6 +89,7 @@ onMounted(() => {
       // when the navigation changes to light text in the opposite direction.
       const mix = f * f * (3 - 2 * f)
       const glow = end === 'dusk' ? mix : start === 'dusk' ? 1 - mix : 0
+      hero.style.setProperty('--daylight', start === 'day' ? 1 - mix : 0)
       hero.style.setProperty('--afterglow', glow)
       header?.style.setProperty('--afterglow', glow)
       hero.style.setProperty(
@@ -275,6 +281,10 @@ canvas {
 .dark .disc {
   background: #fff8dc;
   box-shadow: 0 0 30px 5px #c3deff55;
+}
+/* Match the offset shadow in the WebGL moon, including before the first frame. */
+.dark .panorama[data-scene='rail'] .disc {
+  background: radial-gradient(circle at 73.3% 38.5%, #fff0c20d 44%, #fff0c2 47%);
 }
 .panorama:not([data-scene='rail']) .disc {
   width: 2.25%;

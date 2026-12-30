@@ -6,35 +6,50 @@ import { sceneBoot } from '../.vitepress/sceneBoot.mjs'
 import {
   sceneIds,
   sceneImage,
+  airAsset,
   motionSheet,
   scenes,
   intervals,
   sceneKey,
   skyKey,
   tabSkyKey,
+  seasonKey,
+  seasonIds,
+  resolveSeason,
   listeningHref,
   scenePreview,
   resolveScene,
   resolveSky
 } from '../.vitepress/theme/scenes.mjs'
 
-test('the propeller and mill frames fit the shipped transparent WebP', () => {
+test('the airship animation sheets keep their frame layout in every season', () => {
   const { width, height, url } = motionSheet
-  const sheet = readFileSync(new URL('../content/public' + url, import.meta.url))
-  assert.equal(sheet.toString('ascii', 8, 16), 'WEBPVP8X')
-  assert.ok(sheet[20] & 0x10, 'The cloud layer must show between blades')
-  assert.equal(sheet.readUIntLE(24, 3) + 1, width)
-  assert.equal(sheet.readUIntLE(27, 3) + 1, height)
+  assert.equal(airAsset('motion', 'summer'), url)
+  for (const name of ['motion', 'flags', 'layers']) {
+    const paths = seasonIds.map(
+      (season) => new URL(airAsset(name, season), import.meta.url).pathname
+    )
+    assert.equal(new Set(paths).size, seasonIds.length, name)
+  }
+  for (const season of seasonIds) {
+    assert.deepEqual(dimensions(airAsset('motion', season), true), [width, height], season)
+    assert.deepEqual(dimensions(airAsset('flags', season)), [160 * 6, 52 * 8], season)
+    assert.deepEqual(dimensions(airAsset('layers', season)), [736, 656 * 3], season)
+  }
   // A 16-column propeller strip next to six columns of stacked mill pairs.
   assert.equal(width, 16 * 84 + 6 * 100)
   assert.equal(height, ((2 * 96) / 16) * 144)
   assert.ok(((2 * 24) / 6) * (100 + 76) <= height)
 })
 
-function dimensions(path) {
+function dimensions(path, transparent = false) {
   const data = readFileSync(new URL('../content/public' + path, import.meta.url))
   assert.equal(data.toString('ascii', 8, 12), 'WEBP', path)
   const format = data.toString('ascii', 12, 16)
+  if (transparent) {
+    assert.equal(format, 'VP8X', path)
+    assert.ok(data[20] & 0x10, 'The cloud layer must show between blades in ' + path)
+  }
   if (format === 'VP8X') return [data.readUIntLE(24, 3) + 1, data.readUIntLE(27, 3) + 1]
   assert.equal(format, 'VP8 ', path)
   return [data.readUInt16LE(26), data.readUInt16LE(28)]
@@ -43,6 +58,7 @@ function dimensions(path) {
 test('panoramas, WebGL and inner-page landscapes share assets and sun positions', () => {
   const theme = new URL('../.vitepress/theme/', import.meta.url)
   const styles = readFileSync(new URL('style.css', theme), 'utf8')
+  const seasons = readFileSync(new URL('seasons.css', theme), 'utf8')
   const atmosphere = readFileSync(new URL('atmosphere.css', theme), 'utf8')
   for (const { id, orbit } of scenes) {
     const selector = id === 'summit' ? ':root {' : `:root[data-scene='${id}'] {`
@@ -52,16 +68,22 @@ test('panoramas, WebGL and inner-page landscapes share assets and sun positions'
     const size = dimensions(sceneImage('day', id))
     assert.equal(size[0], 3 * size[1], id)
     for (const phase of ['day', 'dusk', 'night']) {
-      const url = sceneImage(phase, id)
-      assert.ok(styles.includes(`--${phase}-art: url('${url}')`), url)
-      assert.deepEqual(dimensions(url), size, url)
-      const thumbnail = sceneImage(phase, id, true)
-      assert.deepEqual(dimensions(thumbnail), [480, 240], thumbnail)
+      const property = `--${phase}-${id}`
+      assert.ok(styles.includes(`--${phase}-art: var(${property})`), property)
+      for (const season of seasonIds) {
+        const root = season === 'summer' ? ':root {' : `:root[data-season='${season}'] {`
+        const rules = seasons.split(root)[1]?.split('}')[0] || ''
+        const url = sceneImage(phase, id, false, season)
+        assert.ok(rules.includes(`${property}: url('${url}')`), url)
+        assert.deepEqual(dimensions(url), size, url)
+        const thumbnail = sceneImage(phase, id, true, season)
+        assert.deepEqual(dimensions(thumbnail), [480, 240], thumbnail)
+      }
     }
   }
 })
 
-function boot(search, storage, time = Date.now(), pathname = '/', tab) {
+function boot(search, storage, time = Date.now(), pathname = '/', tab, timeZone = 'Asia/Shanghai') {
   const root = {
     dataset: {},
     classList: {
@@ -72,6 +94,7 @@ function boot(search, storage, time = Date.now(), pathname = '/', tab) {
   }
   runInNewContext(sceneBoot, {
     URLSearchParams,
+    Intl: { DateTimeFormat: () => ({ resolvedOptions: () => ({ timeZone }) }) },
     Date: class extends Date {
       static now() {
         return +time
@@ -87,6 +110,64 @@ function boot(search, storage, time = Date.now(), pathname = '/', tab) {
   })
   return root
 }
+
+test('the local calendar and hemisphere agree before and after hydration', () => {
+  const north = [
+    'winter',
+    'winter',
+    'spring',
+    'spring',
+    'spring',
+    'summer',
+    'summer',
+    'summer',
+    'autumn',
+    'autumn',
+    'autumn',
+    'winter'
+  ]
+  for (const [month, expected] of north.entries()) {
+    const now = new Date(2026, month, 1)
+    for (const [zone, id] of [
+      ['Asia/Shanghai', expected],
+      ['Australia/Sydney', north[(month + 6) % 12]],
+      ['America/Argentina/Buenos_Aires', north[(month + 6) % 12]]
+    ]) {
+      const season = resolveSeason(null, now, '', zone)
+      assert.deepEqual(season, { id, current: id, auto: true, preview: false })
+      assert.equal(boot('', undefined, now, '/', undefined, zone).dataset.season, id)
+    }
+  }
+  const now = new Date(2026, 11, 1)
+  assert.equal(resolveSeason('bad', now, '?season=unknown', '').id, 'winter')
+  assert.equal(resolveSeason(null, new Date(+now - 1), '', 'Asia/Shanghai').id, 'autumn')
+})
+
+test('only the current tab can override the season and a preview never replaces it', () => {
+  const now = new Date(2026, 11, 27)
+  const writes = []
+  const storage = {
+    getItem: (key) => (key === seasonKey ? 'summer' : 'air'),
+    setItem: (key) => writes.push(key)
+  }
+  const tab = {
+    getItem: (key) => (key === seasonKey ? 'spring' : null),
+    setItem: (key) => writes.push(key)
+  }
+  const blocked = {
+    getItem() {
+      throw Error('Storage unavailable')
+    }
+  }
+  for (const path of ['/', '/listen/', '/notes/airship.html']) {
+    assert.equal(boot('', storage, now, path).dataset.season, 'winter')
+    assert.equal(boot('', blocked, now, path, blocked).dataset.season, 'winter')
+    assert.equal(boot('?season=autumn', storage, now, path, tab).dataset.season, 'autumn')
+    assert.equal(boot('?season=bad', storage, now, path, tab).dataset.season, 'spring')
+    assert.equal(boot('', storage, now, path, tab).dataset.season, 'spring')
+  }
+  assert.deepEqual(writes, [])
+})
 
 test('listening scenes can be shared without replacing or renewing a home selection', () => {
   const now = Date.now()
@@ -114,24 +195,34 @@ test('the music link carries only explicit previews and leaves the underlying sc
       setItem: (key) => writes.push(key)
     }
     const tab = {
-      getItem: (key) => (key === tabSkyKey ? temporary : null),
+      getItem: (key) => ({ [tabSkyKey]: temporary, [seasonKey]: 'summer' })[key],
       setItem: (key) => writes.push(key)
     }
-    for (const [search, expected, id, phase] of [
+    for (const [search, expected, id, phase, expectedSeason = 'summer'] of [
       ['', '', home, 'dusk'],
-      ['?scene=no&sky=no', '', home, 'dusk'],
+      ['?scene=no&sky=no&season=no', '', home, 'dusk'],
       ['?scene=summit&track=ignored', '?scene=summit', 'summit', 'dusk'],
       ['?sky=night&extra=ignored', '?sky=night', home, 'night'],
-      ['?sky=day&scene=headland', '?scene=headland&sky=day', 'headland', 'day']
+      ['?sky=day&scene=headland', '?scene=headland&sky=day', 'headland', 'day'],
+      ['?season=spring', '?season=spring', home, 'dusk', 'spring'],
+      [
+        '?season=autumn&scene=rail&sky=day',
+        '?scene=rail&sky=day&season=autumn',
+        'rail',
+        'day',
+        'autumn'
+      ]
     ]) {
       const scene = resolveScene(sceneIds, intervals, stored, scenePreview({ search }), +now)
       const sky = resolveSky(temporary, now, search)
-      const href = listeningHref(scene, sky)
+      const season = resolveSeason(tab.getItem(seasonKey), now, search)
+      const href = listeningHref(scene, sky, season)
       assert.equal(href, '/listen/' + expected)
       const url = new URL(href, 'https://blog.solaz.top')
       const root = boot(url.search, storage, +now, url.pathname, tab)
       assert.equal(root.dataset.scene, id)
       assert.equal(root.dataset.sky, phase)
+      assert.equal(root.dataset.season, expectedSeason)
       assert.equal(root.dark, phase === 'night')
     }
     assert.deepEqual(writes, [])

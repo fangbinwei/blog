@@ -11,5 +11,6 @@ import '@fontsource-variable/lora/wght.css'
 import Layout from './Layout.vue'
 import './style.css'
 import './atmosphere.css'
+import './seasons.css'
 
 export default { Layout }

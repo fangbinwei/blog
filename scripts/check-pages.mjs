@@ -3,7 +3,13 @@ import tracks from './tracks.json' with { type: 'json' }
 import { readFile } from 'node:fs/promises'
 import { parseHTML } from 'linkedom'
 import { projects } from '../.vitepress/theme/site.js'
-import { scenes, sceneImage, motionSheet } from '../.vitepress/theme/scenes.mjs'
+import {
+  scenes,
+  sceneImage,
+  motionSheet,
+  seasonIds,
+  airAsset
+} from '../.vitepress/theme/scenes.mjs'
 import legacy from '../tests/legacy.json' with { type: 'json' }
 
 // Exercise the actual Pages router, including its extensionless redirects.
@@ -17,13 +23,18 @@ async function request(path, status = 200) {
 for (const path of ['/', '/listen/', '/guide/', '/feed.xml', '/sitemap.xml']) {
   await (await request(path)).arrayBuffer()
 }
-for (const { id } of scenes) {
-  for (const phase of ['day', 'dusk', 'night']) {
-    for (const path of [sceneImage(phase, id), sceneImage(phase, id, true)]) {
-      const response = await request(path)
-      assert.match(response.headers.get('content-type') || '', /^image\/webp\b/, path)
-      const data = Buffer.from(await response.arrayBuffer())
-      assert.equal(data.toString('ascii', 8, 12), 'WEBP', path)
+async function webp(path) {
+  const response = await request(path)
+  assert.match(response.headers.get('content-type') || '', /^image\/webp\b/, path)
+  const data = Buffer.from(await response.arrayBuffer())
+  assert.equal(data.toString('ascii', 8, 12), 'WEBP', path)
+  return data
+}
+for (const season of seasonIds) {
+  for (const { id } of scenes) {
+    for (const phase of ['day', 'dusk', 'night']) {
+      await webp(sceneImage(phase, id, false, season))
+      await webp(sceneImage(phase, id, true, season))
     }
   }
 }
@@ -41,18 +52,19 @@ for (const [name, width, height] of [
   ['flags', 160 * 6, 52 * 8],
   ['layers', 736, 656 * 3]
 ]) {
-  const path = name === 'motion' ? motionSheet.url : `/air-${name}.webp`
-  const bytes = Buffer.from(await (await request(path)).arrayBuffer())
-  assert.equal(bytes.toString('ascii', 8, 12), 'WEBP', path)
-  if (name === 'motion') {
-    assert.equal(bytes.toString('ascii', 12, 16), 'VP8X', path)
-    assert.ok(bytes[20] & 0x10, 'The propeller needs transparency')
-    assert.equal(bytes.readUIntLE(24, 3) + 1, width, path)
-    assert.equal(bytes.readUIntLE(27, 3) + 1, height, path)
-  } else {
-    assert.equal(bytes.toString('ascii', 12, 16), 'VP8 ', path)
-    assert.equal(bytes.readUInt16LE(26), width, path)
-    assert.equal(bytes.readUInt16LE(28), height, path)
+  for (const season of seasonIds) {
+    const path = airAsset(name, season)
+    const bytes = await webp(path)
+    if (name === 'motion') {
+      assert.equal(bytes.toString('ascii', 12, 16), 'VP8X', path)
+      assert.ok(bytes[20] & 0x10, 'The propeller needs transparency')
+      assert.equal(bytes.readUIntLE(24, 3) + 1, width, path)
+      assert.equal(bytes.readUIntLE(27, 3) + 1, height, path)
+    } else {
+      assert.equal(bytes.toString('ascii', 12, 16), 'VP8 ', path)
+      assert.equal(bytes.readUInt16LE(26), width, path)
+      assert.equal(bytes.readUInt16LE(28), height, path)
+    }
   }
 }
 for (const base of ['/marks', '/scenes', '/scenes/blender']) {

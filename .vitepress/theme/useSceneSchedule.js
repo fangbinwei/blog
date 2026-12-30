@@ -4,6 +4,8 @@ import {
   sceneIds,
   intervals,
   sceneKey,
+  seasonKey,
+  resolveSeason,
   skyKey,
   tabSkyKey,
   skyModes,
@@ -18,6 +20,7 @@ import {
 export function useSceneSchedule(isDark) {
   const route = useRoute()
   const scene = shallowRef({ id: sceneIds[0], hours: 0 })
+  const season = shallowRef(resolveSeason(null, new Date()))
   const sky = shallowRef(resolveSky('clock', new Date()))
   const switchSky = shallowRef()
   const memory = new Map()
@@ -26,7 +29,7 @@ export function useSceneSchedule(isDark) {
   const nextPhase = computed(() => ({ day: 'dusk', dusk: 'night', night: 'day' })[target.value])
   let timer, events, pending, pendingSky
   function storageFor(key) {
-    return key === tabSkyKey ? sessionStorage : localStorage
+    return key === tabSkyKey || key === seasonKey ? sessionStorage : localStorage
   }
   function read(key) {
     if (memory.has(key)) return memory.get(key)
@@ -57,7 +60,7 @@ export function useSceneSchedule(isDark) {
     if (document.querySelector('.panorama') && phase !== displayedSky.value) {
       const image = new Image()
       pendingSky = image
-      image.src = sceneImage(phase, scene.value.id)
+      image.src = sceneImage(phase, scene.value.id, false, season.value.id)
       const finish = () => {
         if (pendingSky !== image) return
         pendingSky = null
@@ -113,14 +116,33 @@ export function useSceneSchedule(isDark) {
     schedule()
   }
 
-  function apply(next) {
+  function apply(next, when = season.value) {
     // A different scene can finish decoding in the requested light first.
-    if (pendingSky && (next.id !== scene.value.id || !document.querySelector('.panorama'))) {
+    if (
+      pendingSky &&
+      (next.id !== scene.value.id ||
+        when.id !== season.value.id ||
+        !document.querySelector('.panorama'))
+    ) {
       pendingSky = null
       displayedSky.value = target.value
     }
     document.documentElement.dataset.scene = next.id
+    document.documentElement.dataset.season = when.id
+    season.value = when
     scene.value = next
+  }
+
+  function chooseSeason(id) {
+    const url = new URL(location.href)
+    if (url.searchParams.has('season')) {
+      url.searchParams.delete('season')
+      history.replaceState(history.state, '', url)
+    }
+    save(seasonKey, id)
+    pending = null
+    apply(scene.value, resolveSeason(id, new Date()))
+    schedule()
   }
 
   function choose(id, hours) {
@@ -148,15 +170,17 @@ export function useSceneSchedule(isDark) {
   function schedule(until = scene.value.until) {
     clearTimeout(timer)
     if (document.hidden) return
+    // A fixed scene and a locked sky still need a season check after midnight.
     const next = Math.min(sky.value.until, until || Infinity)
     // Recheck the local clock after travel or a system time change.
-    if (Number.isFinite(next))
+    if (Number.isFinite(next) || season.value.auto)
       timer = setTimeout(refresh, Math.min(60000, Math.max(1, next - Date.now())))
   }
 
   function refresh() {
     if (document.hidden) return
     applySky()
+    const when = resolveSeason(read(seasonKey), new Date(), location.search)
     const stored = read(sceneKey)
     const preview = scenePreview(location)
     const next = resolveScene(sceneIds, intervals, stored, preview, Date.now())
@@ -164,16 +188,19 @@ export function useSceneSchedule(isDark) {
 
     // Decode the replacement before swapping the background of an open homepage.
     // Ignore a late load if a newer preference has since arrived.
-    if (next.id !== scene.value.id && document.querySelector('.panorama')) {
+    if (
+      (next.id !== scene.value.id || when.id !== season.value.id) &&
+      document.querySelector('.panorama')
+    ) {
       const image = new Image()
       pending = image
-      image.src = sceneImage(sky.value.phase, next.id)
+      image.src = sceneImage(sky.value.phase, next.id, false, when.id)
       image
         .decode()
         .then(() => {
           if (pending !== image) return
           pending = null
-          apply(next)
+          apply(next, when)
           schedule()
         })
         .catch(() => {
@@ -184,13 +211,14 @@ export function useSceneSchedule(isDark) {
         })
     } else {
       pending = null
-      apply(next)
+      apply(next, when)
     }
     schedule(next.until || Infinity)
   }
 
   if (typeof document !== 'undefined') {
     const root = document.documentElement
+    season.value = resolveSeason(read(seasonKey), new Date(), location.search)
     if (root.dataset.sessionScene) memory.set(sceneKey, root.dataset.sessionScene)
     watch(
       displayedSky,
@@ -232,6 +260,8 @@ export function useSceneSchedule(isDark) {
     rotation: computed(() => scene.value.hours),
     preview: computed(() => scene.value.preview),
     sky,
+    season,
+    chooseSeason,
     chooseSky,
     displayedSky,
     setAutoSky,
@@ -241,6 +271,6 @@ export function useSceneSchedule(isDark) {
   return {
     toggleTheme: () => chooseSky(nextPhase.value),
     nextPhase,
-    listenUrl: computed(() => listeningHref(scene.value, sky.value))
+    listenUrl: computed(() => listeningHref(scene.value, sky.value, season.value))
   }
 }

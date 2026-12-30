@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import tracks from './tracks.json' with { type: 'json' }
+import { airAsset, seasonIds } from './scene-assets.mjs'
 
 const [target, directory, ...extra] = process.argv.slice(2)
 if (!['oss', 'pages'].includes(target) || extra.length) {
@@ -48,6 +49,9 @@ const paths = new Set([
   touch,
   css,
   app,
+  ...seasonIds.flatMap((season) =>
+    ['motion', 'layers', 'flags'].map((part) => airAsset(part, season))
+  ),
   ...scenes.flatMap((image) => [image, '/scenes' + image])
 ])
 
@@ -124,5 +128,11 @@ async function verify(path) {
   }
 }
 
-await Promise.all(Array.from(paths, verify))
+// Limit simultaneous image and audio downloads on each host.
+const queue = paths.values()
+await Promise.all(
+  Array.from({ length: 8 }, async () => {
+    for (const path of queue) await verify(path)
+  })
+)
 console.log(`Verified ${paths.size} URLs on ${origin} against ${root}.`)

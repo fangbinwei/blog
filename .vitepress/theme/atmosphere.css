@@ -1,5 +1,5 @@
 /* Allow the gradient below the animated sky to fade as the sun crosses the horizon. */
-@property --shore {
+@property --edge {
   syntax: '<color>';
   inherits: true;
   initial-value: #deebee;
@@ -85,8 +85,11 @@
       bottom / 100% 340px no-repeat;
 }
 #main:has(.hero) {
-  background: linear-gradient(to bottom, var(--shore), transparent) 0 var(--hero-height) / 100%
-    330px no-repeat;
+  /* Keep enough of the new colour under the text from the very first frame. */
+  --edge: var(--shore);
+  --fade: color-mix(in srgb, var(--shore) 72%, var(--edge));
+  background: linear-gradient(to bottom, var(--fade), transparent) 0 var(--hero-height) / 100% 330px
+    no-repeat;
 }
 .hero::after {
   content: '';
@@ -94,7 +97,7 @@
   z-index: -1;
   inset: auto 0 0;
   height: clamp(32px, 4vw, 68px);
-  background: linear-gradient(transparent, var(--shore));
+  background: linear-gradient(transparent, var(--fade, var(--shore)));
   pointer-events: none;
 }
 :root:not(.dark) header:not(.overlay) {
@@ -147,13 +150,17 @@ header:not(.overlay) .top {
   display: none;
 }
 :root[data-sky='dusk'] .vista[data-subject='headland'] {
-  --landscape: url('/dusk-headland.webp?v=3');
+  --landscape: var(--dusk-headland);
 }
 :root[data-sky='dusk'] .vista[data-subject='air'] {
-  --landscape: url('/dusk-air.webp?v=3');
+  --landscape: var(--dusk-air);
 }
 .dark .vista::after {
   box-shadow: 0 0 18px 5px #e6e7ff59;
+}
+:root.dark[data-scene='rail'] .vista:not([data-subject])::after {
+  width: 5.6%;
+  background: radial-gradient(circle at 73.3% 38.5%, #fff0c20d 44%, #fff0c2 47%);
 }
 .archive-heading .vista,
 .lost .vista {
@@ -179,21 +186,21 @@ header:not(.overlay) .top {
 }
 /* The article's subject can differ from the reader's saved panorama. */
 .vista[data-subject='air'] {
-  --landscape: url('/day-air.webp?v=3');
+  --landscape: var(--day-air);
   --sun-x: 59%;
   --sun-y: 42%;
   --focus: 100%;
 }
 .dark .vista[data-subject='air'] {
-  --landscape: url('/night-air.webp?v=3');
+  --landscape: var(--night-air);
 }
 .vista[data-subject='headland'] {
-  --landscape: url('/day-headland.webp?v=3');
+  --landscape: var(--day-headland);
   --sun-x: 63%;
   --sun-y: 42.5%;
 }
 .dark .vista[data-subject='headland'] {
-  --landscape: url('/night-headland.webp?v=3');
+  --landscape: var(--night-headland);
 }
 .reader .vp-doc h1 {
   letter-spacing: -0.03em;

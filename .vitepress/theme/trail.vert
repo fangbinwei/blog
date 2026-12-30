@@ -8,6 +8,7 @@ uniform bool airborne;
 uniform bool bakedSun;
 uniform bool study;
 uniform highp int landscape;
+uniform highp int season;
 uniform vec3 orbit;
 out vec3 texCoord;
 out vec2 uv;
@@ -126,6 +127,71 @@ float shoreline(float y) {
   return mix(near,.709,smoothstep(.863,.953,y));
 }
 
+// The sky uses more instances after dark. Number the foreground separately
+// so that dusk cannot restart a fall, re-seed it or change its depth.
+void weather(int index) {
+  float i = float(index + (landscape-1)*72);
+  float a = rand(i+17.), b = rand(i+47.), c = rand(i+31.);
+  float seed = 6.283*a;
+  vec2 center, radius;
+  float proximity, angle;
+  if (season == 3) {
+    kind = 13;
+    // Depth scales the flake, its apparent velocity and camera displacement
+    // together. The softest flakes pass just in front of the focal plane.
+    float z = .33 + 1.08*b*b;
+    float age = fract(c + time*z*(.072+.032*a));
+    float wind = time*.58 + 2.*a;
+    // Leave the frame along the wind direction. Only recycle beyond the
+    // lower edge, so a gust cannot pop a flake across the right margin.
+    center = vec2(art.x*a+302.*(age-.46), -32.+age*788.);
+    center.x += z*(24.*sin(wind)+10.*sin(time*1.24+seed));
+    center.y += 5.*z*sin(wind*1.78+seed);
+    proximity = z;
+    angle = -.31 + .14*sin(wind);
+    phase = smoothstep(.81,1.42,z);
+    radius = (1.9+4.1*z+1.7*phase)*vec2(.95,1.05);
+    opacity = (.56+.33*b-.36*phase)*mix(1.,.65,nightfall);
+    // Keep the left margin clear, and let distant flurries settle earlier.
+    opacity *= smoothstep(260.,980.,center.x)*smoothstep(.04,.16,age);
+    opacity *= 1.-smoothstep(.44+.45*z,.69+.39*z,age);
+    if (landscape == 3) opacity *= .22+.65*smoothstep(1100.,1650.,center.x);
+    if (landscape == 4) opacity *= .82;
+    // A brief pool of warm light as a flake passes the train's headlamp.
+    vec2 d = (center-vec2(1838.,408.))/vec2(99.,64.);
+    tileRect.x = landscape == 1 ? exp(-dot(d,d))*smoothstep(.14,.61,nightfall) : 0.;
+  } else if (landscape == 1) {
+    kind = 14;
+    // Eight petals peel away from the branch above the carriage; the other
+    // four drift out of the more distant cherry trees on the bend.
+    bool nearTree = index < 8;
+    float age = fract(c+time*(.061+.026*b));
+    float fall = min(1.,age*1.41);
+    float gust = time*.81+seed;
+    float roll = time*(1.65+1.25*c)+seed+.67*sin(gust);
+    vec2 start = nearTree ? vec2(1820.+298.*a, 212.-158.*a) : vec2(1325.+335.*a,512.-113.*a);
+    vec2 drift = nearTree ? vec2(-221.-282.*b,460.+135.*c) : vec2(-123.-130.*b,148.+46.*c);
+    center = start+fall*drift + vec2(29.*sin(gust)+9.*cos(roll),8.*cos(gust)+4.*sin(roll));
+    proximity = nearTree ? .91+.33*b : .47+.32*a;
+    angle = .96*sin(roll*.64)+.71*cos(gust)+.35;
+    phase = cos(roll);
+    radius = (nearTree ? 6.3+4.1*b : 4.1+1.9*b)*vec2(1.,.18+.57*abs(phase));
+    opacity = smoothstep(.01,.12,age)*(1.-smoothstep(.52,.71,age));
+    opacity *= (nearTree ? .94 : .73)*mix(1.,.66,nightfall);
+  } else {
+    // Occasional sunlit pollen close to the cliff, below the open sky.
+    kind = 3;
+    float age = fract(c + time*(.08+.03*b));
+    center = vec2(1350.+691.*a+75.*age,635.+84.*b-92.*age+9.*sin(seed+time));
+    proximity = .56+.7*b;
+    angle = 0.;
+    radius = vec2(8.+9.*b);
+    opacity = .56*sin(3.14159*age)*pulse(time*1.6+seed)*(1.-nightfall);
+  }
+  vec2 pos = center + mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*(uv*radius);
+  gl_Position = project(pos, proximity);
+}
+
 void main() {
   if (renderPass == 1) {
     // Each triangle strip is one row of the landscape mesh.
@@ -147,6 +213,15 @@ void main() {
     flightLayer();
     return;
   }
+  int firstWeather = dark ? 194 : 89;
+  if (id >= firstWeather) {
+    int index = id - firstWeather;
+    if (!study && landscape != 2 && ((season == 1 && index < 12) || (season == 3 && index < 72)))
+      weather(index);
+    else
+      gl_Position = vec4(2.,2.,0.,1.);
+    return;
+  }
   vec2 center, radius;
   float angle = 0.;
   phase = a*6.283;
@@ -156,7 +231,12 @@ void main() {
     kind = 7;
     float travel = 1.-smoothstep(0.,.5,abs(nightfall-.5));
     center = orbit.xy*art;
-    center.y = mix(center.y,orbit.z*art.y+52.,travel);
+    float low = orbit.z*art.y+52.;
+    // The summer cloud clips the setting sun higher than the winter trees.
+    // At the dusk stop, place its centre just above each painted skyline.
+    if (landscape == 1 && season > 0)
+      low = season == 1 ? 592. : season == 2 ? 616. : 646.;
+    center.y = mix(center.y,low,travel);
     radius = vec2(156.);
     phase = (orbit.z*art.y-center.y)/radius.y;
     opacity = bakedSun ? 0. : 1.-smoothstep(.87,1.,travel);
@@ -200,6 +280,15 @@ void main() {
       center = vec2(1120.+a*1010.,540.+b*130.-22.*sin(time*.55+phase));
       radius = vec2(7.+b*7.);
       opacity = .40*pow(pulse(time+phase),3.);
+      if (season == 3) {
+        // Ice crystals catch the light for a small fraction of each turn.
+        kind = 15;
+        proximity = .14+.72*b;
+        center += vec2(27.*sin(.27*time+phase),-63.*b+11.*cos(.41*time+phase));
+        angle = phase+.29*time;
+        opacity = .48*pow(pulse(time*(.8+.5*c)+phase),6.);
+        phase = smoothstep(.67,1.,b);
+      }
     }
   } else if (id < 47 && landscape == 4) {
     // The river is parametrised by depth. Narrow highlights at tight bends
@@ -245,7 +334,8 @@ void main() {
     // The painted night frame has a slightly different window spacing.
     const float dayX[6] = float[](1645.,1662.,1681.,1700.,1720.,1739.);
     const float nightX[6] = float[](1642.,1656.,1673.,1688.,1707.,1732.);
-    center = vec2(mix(dayX[id-47],nightX[id-47],nightfall),480.-3.06*pane);
+    float shift = season == 0 ? nightfall : 0.;
+    center = vec2(mix(dayX[id-47],nightX[id-47],shift),480.-3.06*pane);
     proximity = relief(center);
     radius = vec2(4.5+.55*pane,11.6+.73*pane);
     float sweep = mod(time,9.)*3.1;
@@ -269,13 +359,24 @@ void main() {
     vec2 root = bank ? vec2(1894.+a*136.,568.+c*14.+a*14.)
                      : vec2(1080.+a*570.,717.+c*44.-a*32.);
     float height = (77.+68.*b)*(bank ? .45 : 1.);
+    if (season == 2) {
+      // Follow the three clumps of silver grass on the autumn bank.
+      root = id < 63 ? vec2(765.+456.*a,727.+21.*c)
+                     : id < 78 ? vec2(1190.+422.*a,715.+36.*c)
+                               : vec2(1540.+345.*a,742.+18.*c);
+      height = 99.+78.*b;
+    }
     float wind = time*1.64-root.x*.010;
+    if (season == 2) wind = time*1.25-root.x*.008+.37*sin(time*.56);
     float gust = .13*sin(wind)+.07*sin(1.53*wind+.7)+.033*sin(time*4.+phase);
     angle = .43+.18*b+.16*c+gust*(.4+.43*b);
+    if (season == 2) angle += .11+.35*gust;
     radius = vec2(.165,.5)*height;
     center = root + vec2(sin(angle),-cos(angle))*radius.y;
     proximity = relief(root);
     opacity = .54+.32*c;
+    // Only a few short, dried stems protrude through the first snowfall.
+    if (season == 3) opacity *= !bank && id%3 == 0 ? .34 : 0.;
     phase = gust*(.46+b);
   } else if (landscape == 3 && id < 61) {
     // Wood smoke rises above the western chimney before the sea wind catches it.

@@ -2,6 +2,9 @@ import {
   sceneKey,
   skyKey,
   tabSkyKey,
+  seasonKey,
+  seasonIds,
+  resolveSeason,
   skyModes,
   savedSky,
   sceneIds,
@@ -14,15 +17,20 @@ import {
 // Do this before CSS requests either panorama. Storage is optional in private tabs.
 export const sceneBoot = `(() => {
   const root = document.documentElement
-  let stored, persistent, tab
+  let stored, persistent, tab, season
   try {
     stored = localStorage.getItem('${sceneKey}')
     persistent = localStorage.getItem('${skyKey}')
   } catch {}
-  try { tab = sessionStorage.getItem('${tabSkyKey}') } catch {}
+  try {
+    tab = sessionStorage.getItem('${tabSkyKey}')
+    season = sessionStorage.getItem('${seasonKey}')
+  } catch {}
+  const now = new Date()
+  root.dataset.season = (${resolveSeason})(season, now, location.search, undefined, ${JSON.stringify(seasonIds)}).id
   const modes = ${JSON.stringify(skyModes)}
   const mode = (${savedSky})(persistent, tab, modes)
-  const sky = (${resolveSky})(mode, new Date(), location.search, modes)
+  const sky = (${resolveSky})(mode, now, location.search, modes)
   root.dataset.sky = sky.phase
   root.classList.toggle('dark', sky.night)
   const preview = (${scenePreview})(location)

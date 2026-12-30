@@ -9,7 +9,7 @@ import { createHash } from 'node:crypto'
 import panoramas from '../tests/panoramas.json' with { type: 'json' }
 import legacy from '../tests/legacy.json' with { type: 'json' }
 import { apps, guide, projects, featuredTools, github, mark } from '../.vitepress/theme/site.js'
-import { sceneImage, scenes } from '../.vitepress/theme/scenes.mjs'
+import { sceneImage, scenes, seasonIds, airAsset } from '../.vitepress/theme/scenes.mjs'
 import { createRetriever } from '../.vitepress/theme/retrieve.mjs'
 import legacyImages from '../.vitepress/legacyImages.json' with { type: 'json' }
 import { publicFiles } from './public-files.mjs'
@@ -104,21 +104,29 @@ for (const story of stories) {
 const css = read(
   home.querySelector('link[href^="/assets/style."][href$=".css"]').getAttribute('href')
 )
-for (const { id } of scenes) {
-  for (const phase of ['day', 'dusk', 'night']) {
-    const image = sceneImage(phase, id)
-    const thumbnail = sceneImage(phase, id, true)
-    assert.ok(css.includes(image), image)
-    // Check the approved final image without needing any private source files.
-    const name = new URL(image, origin).pathname.slice(1)
-    const bytes = readFileSync(join(root, name))
-    assert.equal(createHash('sha256').update(bytes).digest('hex'), panoramas[name], name)
-    // The release job derives each thumbnail URL from the compiled stylesheet.
-    assert.equal(thumbnail, '/scenes' + image)
-    for (const asset of [image, thumbnail])
-      assert.ok(files.has(new URL(asset, origin).pathname), asset)
+const unchecked = new Set(Object.keys(panoramas))
+for (const season of seasonIds) {
+  for (const name of ['motion', 'flags', 'layers']) {
+    const asset = airAsset(name, season)
+    assert.ok(files.has(new URL(asset, origin).pathname), asset)
+  }
+  for (const { id } of scenes) {
+    for (const phase of ['day', 'dusk', 'night']) {
+      const image = sceneImage(phase, id, false, season)
+      const thumbnail = sceneImage(phase, id, true, season)
+      assert.ok(css.includes(image), image)
+      // Check the approved final image without needing any private source files.
+      const name = new URL(image, origin).pathname.slice(1)
+      assert.ok(unchecked.delete(name), 'Missing or repeated panorama ' + name)
+      const bytes = readFileSync(join(root, name))
+      assert.equal(createHash('sha256').update(bytes).digest('hex'), panoramas[name], name)
+      // The release job derives each thumbnail URL from the compiled stylesheet.
+      assert.equal(thumbnail, '/scenes' + image)
+      assert.ok(files.has(new URL(thumbnail, origin).pathname), thumbnail)
+    }
   }
 }
+assert.deepEqual([...unchecked], [], 'Unreferenced panorama hashes')
 assert.ok(home.querySelector('button.scenes'))
 assert.ok(home.querySelector('.panorama[aria-hidden=true] canvas'))
 assert.equal(home.querySelectorAll('h1').length, 1)

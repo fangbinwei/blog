@@ -2,13 +2,15 @@
 import { inject, onUnmounted, ref } from 'vue'
 import { Sun, Sunset, Moon, Images, Check, X, Shuffle, ArrowRight, BookOpen } from '@lucide/vue'
 import { data as posts } from './posts.data.js'
-import { scenes, intervals, sceneImage, skyNames } from './scenes.mjs'
+import { scenes, intervals, sceneImage, skyNames, seasonNames } from './scenes.mjs'
 
 const {
   selected: current,
   rotation,
   preview,
   sky,
+  season,
+  chooseSeason,
   setAutoSky,
   chooseSky,
   choose
@@ -17,6 +19,7 @@ const skyIcons = { day: Sun, dusk: Sunset, night: Moon }
 const picker = ref()
 const opened = ref(false)
 const pending = ref('')
+let request
 const error = ref('')
 const sceneNotes = posts.filter((post) => post.scene)
 
@@ -26,10 +29,37 @@ function open() {
   picker.value.showModal()
 }
 function cancel() {
+  request = null
   opened.value = false
   pending.value = ''
 }
 onUnmounted(cancel)
+
+async function prepare(scene, next) {
+  if (pending.value) return false
+  error.value = ''
+  if (scene === current.value && next === season.value.id) return true
+  pending.value = scene === current.value ? 'season' : scene
+  const image = new Image()
+  request = image
+  image.src = sceneImage(sky.value.phase, scene, false, next)
+  try {
+    await image.decode()
+    return request === image
+  } catch {
+    if (request === image) error.value = '画面加载失败，请重试。'
+    return false
+  } finally {
+    if (request === image) {
+      request = null
+      pending.value = ''
+    }
+  }
+}
+
+async function switchSeason(id) {
+  if (await prepare(current.value, id || season.value.current)) chooseSeason(id)
+}
 
 function shuffle() {
   const others = scenes.filter((item) => item.id !== current.value)
@@ -37,23 +67,7 @@ function shuffle() {
 }
 
 async function load(id, hours = 0) {
-  if (pending.value) return
-  error.value = ''
-  if (id !== current.value) {
-    pending.value = id
-    const image = new Image()
-    image.src = sceneImage(sky.value.phase, id)
-    try {
-      await image.decode()
-    } catch {
-      if (pending.value === id) {
-        pending.value = ''
-        error.value = '头图加载失败，请重试。'
-      }
-      return
-    }
-    if (pending.value !== id) return
-  }
+  if (!(await prepare(id, season.value.id))) return
   choose(id, hours)
   picker.value.close()
 }
@@ -81,16 +95,48 @@ async function load(id, hours = 0) {
           <component :is="skyIcons[phase]" />{{ name }}
         </button>
       </div>
+      <div
+        v-if="opened"
+        class="seasons"
+        role="group"
+        aria-label="季节"
+        :aria-busy="pending === 'season'"
+      >
+        <button
+          type="button"
+          :aria-pressed="season.auto"
+          :disabled="!!pending"
+          @click="switchSeason(null)"
+        >
+          自动 · {{ seasonNames[season.current] }}
+        </button>
+        <button
+          v-for="(name, id) in seasonNames"
+          :key="id"
+          type="button"
+          :aria-pressed="!season.auto && season.id === id"
+          :disabled="!!pending"
+          @click="switchSeason(id)"
+        >
+          {{ name }}
+        </button>
+      </div>
       <div v-if="opened" class="choices" :aria-busy="!!pending">
         <button
           v-for="item in scenes"
           :key="item.id"
           type="button"
           :data-choice="item.id"
+          :disabled="!!pending"
           :aria-pressed="current === item.id"
           @click="load(item.id)"
         >
-          <img :src="sceneImage(sky.phase, item.id, true)" alt="" width="480" height="240" />
+          <img
+            :src="sceneImage(sky.phase, item.id, true, season.id)"
+            alt=""
+            width="480"
+            height="240"
+          />
           <span>{{ item.title }} <Check v-if="current === item.id" /></span>
           <small>{{ pending === item.id ? '加载中…' : item.medium }}</small>
         </button>
@@ -295,7 +341,41 @@ select:focus-visible {
   padding: 3px;
   background: var(--panel);
   border-radius: 10px;
-  margin-bottom: 16px;
+}
+.seasons {
+  display: flex;
+  gap: 4px;
+  margin: 7px 0 12px;
+  align-items: center;
+  font-size: 14px;
+}
+.seasons button {
+  min-height: 36px;
+  flex: 1;
+  position: relative;
+  color: var(--vp-c-text-2);
+}
+.seasons[aria-busy='true'] button {
+  cursor: progress;
+  opacity: 0.65;
+}
+.seasons button:first-child {
+  flex: 1.6;
+  min-width: 76px;
+}
+.seasons button:is([aria-pressed='true'], :hover) {
+  color: var(--vp-c-brand-1);
+  font-weight: 600;
+}
+.seasons button[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  margin: auto;
+  width: 18px;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
 }
 .light button {
   flex: 1;

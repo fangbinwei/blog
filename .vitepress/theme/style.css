@@ -204,15 +204,11 @@ footer a,
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .hero .intro {
-    transition: color 0.16s ease;
+  #main:has(.panorama) {
+    transition: --edge 0.32s ease;
   }
-  html:has(.panorama),
-  body:has(.panorama) {
-    transition:
-      color 0.2s ease,
-      --shore 0.54s ease,
-      background-color 0.45s ease;
+  #main:has(.panorama) :is(.story, .section-title a):not(:hover) {
+    transition-property: border-color;
   }
 }
 /* Fading dark type through grey over the dimming sky loses contrast. */
@@ -236,9 +232,9 @@ footer a,
   --dusk-sky: #e2bbc0;
   --twilight-sky: #786479;
   --night-sky: #020f25;
-  --dusk-art: url('/dusk-summit.webp?v=3');
-  --day-art: url('/day-summit.webp?v=3');
-  --night-art: url('/night-summit.webp?v=3');
+  --dusk-art: var(--dusk-summit);
+  --day-art: var(--day-summit);
+  --night-art: var(--night-summit);
   --horizon: 83%;
   --sky: var(--day-sky);
   --landscape: var(--day-art);
@@ -258,9 +254,9 @@ footer a,
   --dusk-sky: #d6b8be;
   --twilight-sky: #75607c;
   --night-sky: #001437;
-  --dusk-art: url('/dusk-rail.webp?v=3');
-  --day-art: url('/day-rail.webp?v=3');
-  --night-art: url('/night-rail.webp?v=3');
+  --dusk-art: var(--dusk-rail);
+  --day-art: var(--day-rail);
+  --night-art: var(--night-rail);
 }
 :root[data-scene='air'] {
   --horizon: 88%;
@@ -268,9 +264,9 @@ footer a,
   --dusk-sky: #d6b2ad;
   --twilight-sky: #6d586f;
   --night-sky: #03152e;
-  --dusk-art: url('/dusk-air.webp?v=3');
-  --day-art: url('/day-air.webp?v=3');
-  --night-art: url('/night-air.webp?v=3');
+  --dusk-art: var(--dusk-air);
+  --day-art: var(--day-air);
+  --night-art: var(--night-air);
 }
 :root[data-scene='headland'] {
   --horizon: 85%;
@@ -278,9 +274,9 @@ footer a,
   --dusk-sky: #e6b6ad;
   --twilight-sky: #786077;
   --night-sky: #07162b;
-  --dusk-art: url('/dusk-headland.webp?v=3');
-  --day-art: url('/day-headland.webp?v=3');
-  --night-art: url('/night-headland.webp?v=3');
+  --dusk-art: var(--dusk-headland);
+  --day-art: var(--day-headland);
+  --night-art: var(--night-headland);
 }
 :root:not(.dark) .actions a:not(.primary) {
   color: #102d46;

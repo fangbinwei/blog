@@ -24,7 +24,7 @@ watch(
   () => (open.value = false)
 )
 const listening = computed(() => fm.value.layout === 'listen')
-const { toggleTheme, nextPhase, listenUrl } = useSceneSchedule(isDark)
+const { toggleTheme, nextPhase, skyLoading, listenUrl } = useSceneSchedule(isDark)
 
 const mounted = ref(false)
 onMounted(() => (mounted.value = true))
@@ -55,6 +55,7 @@ onMounted(() => (mounted.value = true))
         <button
           :id="listening ? 'sky' : undefined"
           type="button"
+          :aria-busy="skyLoading"
           :aria-label="'切换到' + skyNames[mounted ? nextPhase : 'dusk']"
           :title="'切换到' + skyNames[mounted ? nextPhase : 'dusk']"
           @click="toggleTheme"

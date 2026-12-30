@@ -3,7 +3,6 @@ export const skyProgress = { day: 0, dusk: 0.26, night: 1 }
 export function createSunCycle(position) {
   let progress = Number(position)
   let target = progress
-  let waiting = 0
   return {
     get moving() {
       return progress !== target
@@ -16,18 +15,13 @@ export function createSunCycle(position) {
     },
     setTarget(position) {
       target = Number(position)
-      waiting = 0
     },
     finish(position = target) {
       progress = target = Number(position)
     },
     advance(ms, ready) {
-      if (!ready) {
-        waiting += ms
-        // Never lock theme switching on a missing or slow texture.
-        if (waiting > 1500) progress = target
-        return
-      }
+      // A slow download is not elapsed time on the sun's orbit.
+      if (!ready) return
       const step =
         Math.min(100, ms) / (target === skyProgress.dusk && progress < target ? 4600 : 2400)
       progress =

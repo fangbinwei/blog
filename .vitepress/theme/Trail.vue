@@ -10,6 +10,7 @@ import { Pause, Play } from '@lucide/vue'
 defineProps({ listening: Boolean })
 const switchSky = inject('switchSky')
 const canvas = ref()
+const backdrop = ref()
 const paused = ref(false)
 const available = ref(false)
 const touch = ref(false)
@@ -33,6 +34,22 @@ onMounted(() => {
   const hero = el.closest('.hero')
   const header = document.querySelector('header.overlay')
   const reduce = matchMedia('(prefers-reduced-motion: reduce)')
+  // Keep the decoded image itself under the canvas. Assigning the same URL
+  // to a CSS background can start a second request when caching is disabled.
+  let prepared, animate
+  function showBackdrop(phase) {
+    if (prepared?.phase === phase) backdrop.value.replaceChildren(prepared.image)
+  }
+  switchSky.value = (phase, image) => {
+    prepared = { phase, image }
+    showBackdrop(displayedSky.value)
+    return animate?.(phase, image)
+  }
+  watch(displayedSky, showBackdrop)
+  watch(artwork, () => {
+    prepared = null
+    backdrop.value.replaceChildren()
+  })
   if (!window.WebGL2RenderingContext || !window.IntersectionObserver || !window.ResizeObserver)
     return
 
@@ -56,11 +73,11 @@ onMounted(() => {
     [0.5, 'twilight'],
     [1, 'night']
   ]
-  switchSky.value = (phase) => {
+  animate = (phase, image) => {
     if (!active() || !scene || reduce.matches) return false
     cycle.setTarget(skyProgress[phase])
     if (!cycle.moving) clearSkyStyles()
-    else scene.prepareSky(phase)
+    else scene.prepareSky(phase, image)
     return true
   }
 
@@ -73,7 +90,9 @@ onMounted(() => {
 
   function updateSky(finish = false, dt = 0) {
     if (!cycle.moving) return
-    if (finish) cycle.finish()
+    // The destination poster has already decoded. It is safe to use when a
+    // texture upload fails, but a pending upload must never skip the orbit.
+    if (finish || scene?.skyFailed) cycle.finish()
     else cycle.advance(dt, scene.skyReady)
     // Continue the sky above the crop and under the panorama's feathered edges.
     const p = cycle.progress
@@ -101,7 +120,7 @@ onMounted(() => {
   }
 
   function render() {
-    scene?.draw(elapsed, cycle.progress, camera.pose, running.value)
+    scene?.draw(elapsed, cycle.progress, camera.pose, running.value, false, cycle.moving)
   }
 
   function tick(now) {
@@ -227,17 +246,20 @@ onMounted(() => {
     }
   })
   dispose = () => {
-    switchSky.value = null
     events.abort()
     view.disconnect()
     size.disconnect()
     stop()
   }
 })
-onUnmounted(() => dispose?.())
+onUnmounted(() => {
+  switchSky.value = null
+  dispose?.()
+})
 </script>
 <template>
   <div class="panorama" :data-scene="selected" :style="skyStyle" aria-hidden="true">
+    <div ref="backdrop" class="backdrop" />
     <span v-if="!rendered" class="disc" />
     <canvas ref="canvas" />
   </div>
@@ -257,6 +279,10 @@ onUnmounted(() => dispose?.())
   </div>
 </template>
 <style scoped>
+.panorama:has(.backdrop > img) {
+  background-image: none;
+}
+.backdrop :deep(img),
 canvas {
   display: block;
   width: 100%;

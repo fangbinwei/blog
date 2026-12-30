@@ -166,6 +166,19 @@ footer a,
 .tools .toggle {
   display: none;
 }
+:is(.tools, .light) > button[aria-busy='true'] {
+  cursor: progress;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(.tools, .light) > button[aria-busy='true'] > svg {
+    animation: waiting-sky 0.7s 0.2s ease-in-out alternate infinite;
+  }
+  @keyframes waiting-sky {
+    to {
+      opacity: 0.42;
+    }
+  }
+}
 .gh svg {
   width: 21px;
   height: 21px;

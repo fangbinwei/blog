@@ -64,15 +64,21 @@ export function createTrail(canvas, initial, { study = false } = {}) {
     }
     clear()
     let image,
-      ready = false
+      ready = false,
+      failed = false
     return {
       get ready() {
         return ready
       },
-      load(url, size) {
+      get failed() {
+        return failed
+      },
+      load(url, size, decoded) {
         if (image) return
-        image = new Image()
-        image.onload = () => {
+        image = decoded || new Image()
+        const upload = () => {
+          // Treat an invalid atlas or a failed GPU upload as unavailable.
+          failed = true
           // Keep the static ship if a stale cache returns the old atlas.
           if (size && (image.naturalWidth !== size.width || image.naturalHeight !== size.height))
             return
@@ -89,14 +95,21 @@ export function createTrail(canvas, initial, { study = false } = {}) {
           // Uploads can fail without throwing, e.g. on low-memory GPUs.
           // Only check once per texture, never on the render loop.
           ready = gl.getError() === gl.NO_ERROR && !gl.isContextLost()
+          failed = !ready
         }
+        if (decoded) return upload()
+        image.onerror = () => {
+          failed = true
+        }
+        image.onload = upload
         image.src = url
       },
       reset(release = false) {
         if (release && ready) clear()
-        if (image) image.onload = null
+        if (image) image.onload = image.onerror = null
         image = null
         ready = false
+        failed = false
       },
       dispose() {
         this.reset()
@@ -111,7 +124,7 @@ export function createTrail(canvas, initial, { study = false } = {}) {
   const flags = sampler('airFlags', 4)
   gl.enable(gl.BLEND)
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
-  let id, posterImage, quarter, seasonIndex
+  let id, quarter, seasonIndex
   function select(item) {
     if (id === 'air') {
       for (const layer of [rig, rotors, flags]) layer.reset(true)
@@ -120,7 +133,6 @@ export function createTrail(canvas, initial, { study = false } = {}) {
     quarter = study ? 'summer' : item.season || 'summer'
     seasonIndex = { summer: 0, spring: 1, autumn: 2, winter: 3 }[quarter]
     gl.uniform1i(season, seasonIndex)
-    posterImage = null
     gl.uniform1i(landscape, { rail: 1, air: 2, headland: 3, summit: 4 }[id])
     gl.uniform3fv(orbit, item.orbit)
     layers.forEach((layer) => layer.reset())
@@ -131,24 +143,26 @@ export function createTrail(canvas, initial, { study = false } = {}) {
     get skyReady() {
       return layers.every((layer) => layer.ready)
     },
-    prepareSky(destination) {
-      if (destination === 'dusk' && !posterImage) {
-        posterImage = new Image()
-        posterImage.src = sceneImage('dusk', id, false, quarter)
-      }
-      layers.forEach((layer, i) => layer.load(sceneImage(periods[i], id, false, quarter)))
+    get skyFailed() {
+      return layers.some((layer) => layer.failed)
     },
-    draw(t, progress, pose, playing, poster = false) {
+    prepareSky(destination, decoded) {
+      layers.forEach((layer, i) => {
+        // Retry on a new request, never on every frame of an animation.
+        if (destination && layer.failed) layer.reset()
+        const poster = periods[i] === destination ? decoded : undefined
+        layer.load(sceneImage(periods[i], id, false, quarter), undefined, poster)
+      })
+    },
+    draw(t, progress, pose, playing, poster = false, moving = false) {
       gl.viewport(0, 0, canvas.width, canvas.height)
       gl.clear(gl.COLOR_BUFFER_BIT)
       gl.uniform1f(time, t)
       gl.uniform1f(phase, progress)
       // The dusk poster includes the clipped solar disc. Reuse it while
       // resting, without downloading both endpoints or reshading every pixel.
-      const resting =
-        !poster &&
-        progress === skyProgress.dusk &&
-        (!posterImage || (posterImage.complete && posterImage.naturalWidth > 0))
+      // An orbit that happens to sample .26 is not a parked dusk scene.
+      const resting = !poster && progress === skyProgress.dusk && (!moving || !this.skyReady)
       const between = progress > 0 && progress < 1
       const crossing = between && (!resting || pose.zoom > 0 || (playing && id === 'air'))
       if (crossing && !this.skyReady) this.prepareSky()

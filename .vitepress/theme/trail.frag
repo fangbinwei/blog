@@ -30,9 +30,11 @@ vec3 twilight(vec2 st, vec3 day, vec3 night) {
     return base + vec3(.39,.108,.03)*afterglow*dusk*smoothstep(.08,.49,day.b);
   }
   if (nightfall <= 0.) return day;
-  if (nightfall >= .79) return night;
+  // Let the coast brighten while the moon is still over the water.
+  float nightStart = landscape == 3 ? .92 : .79;
+  if (nightfall >= nightStart) return night;
   float sunset = smoothstep(.0,.26,nightfall);
-  float blueHour = smoothstep(.26,.79,nightfall);
+  float blueHour = smoothstep(.26,nightStart,nightfall);
   float sunlight = 1.-smoothstep(.29,.51,nightfall);
 
   // Fit the band of warm light to each local horizon, in panorama space.
@@ -60,7 +62,10 @@ vec3 twilight(vec2 st, vec3 day, vec3 night) {
     float depth = st.y-orbit.z;
     float along = delta.x/(.034+.17*max(depth,0.));
     float path = exp(-along*along)*smoothstep(-.01,.003,depth)*(1.-smoothstep(.08,.32,depth));
-    shade += vec3(.47,.32,.095)*path*sunlight*smoothstep(.43,.94,luma);
+    // The upper limb clears this horizon at about .365. Direct glints
+    // shouldn't precede the sunrise even when the sky is already bright.
+    float reflection = 1.-smoothstep(.28,.39,nightfall);
+    shade += vec3(.47,.32,.095)*path*reflection*smoothstep(.43,.94,luma);
   } else if (landscape == 4) {
     shade += vec3(.33,.15,.012)*bright*smoothstep(.48,.63,st.y);
   }
@@ -164,6 +169,9 @@ void main() {
     if (!moon && !study) {
       float setting = smoothstep(.06,.26,nightfall);
       vec3 sunset = vec3(1.,.995,.824)-vec3(0.,.14,.64)*uv.y;
+      // Interpolate once. The intermediate orange tint hides the pale disc
+      // in the coastal haze just after it rises.
+      if (landscape == 3) tint = vec3(1.,.985,.874);
       tint = mix(tint,sunset,setting);
     }
     float horizon = phase;

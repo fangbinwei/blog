@@ -9,6 +9,7 @@ const {
   rotation,
   preview,
   sky,
+  skyLoading,
   season,
   chooseSeason,
   setAutoSky,
@@ -89,6 +90,7 @@ async function load(id, hours = 0) {
           :key="phase"
           type="button"
           :aria-pressed="sky.phase === phase"
+          :aria-busy="skyLoading && sky.phase === phase"
           :disabled="!!pending"
           @click="chooseSky(phase)"
         >

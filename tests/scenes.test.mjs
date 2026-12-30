@@ -11,6 +11,7 @@ import {
   intervals,
   sceneKey,
   skyKey,
+  tabSkyKey,
   listeningHref,
   scenePreview,
   resolveScene,
@@ -60,7 +61,7 @@ test('panoramas, WebGL and inner-page landscapes share assets and sun positions'
   }
 })
 
-function boot(search, storage, time = Date.now(), pathname = '/') {
+function boot(search, storage, time = Date.now(), pathname = '/', tab) {
   const root = {
     dataset: {},
     classList: {
@@ -81,6 +82,7 @@ function boot(search, storage, time = Date.now(), pathname = '/') {
     },
     location: { search, pathname },
     localStorage: storage,
+    sessionStorage: tab,
     document: { documentElement: root }
   })
   return root
@@ -108,7 +110,11 @@ test('the music link carries only explicit previews and leaves the underlying sc
     const home = stored === 'air' ? 'air' : 'rail'
     const writes = []
     const storage = {
-      getItem: (key) => (key === sceneKey ? stored : temporary),
+      getItem: (key) => (key === sceneKey ? stored : null),
+      setItem: (key) => writes.push(key)
+    }
+    const tab = {
+      getItem: (key) => (key === tabSkyKey ? temporary : null),
       setItem: (key) => writes.push(key)
     }
     for (const [search, expected, id, phase] of [
@@ -123,7 +129,7 @@ test('the music link carries only explicit previews and leaves the underlying sc
       const href = listeningHref(scene, sky)
       assert.equal(href, '/listen/' + expected)
       const url = new URL(href, 'https://blog.solaz.top')
-      const root = boot(url.search, storage, +now, url.pathname)
+      const root = boot(url.search, storage, +now, url.pathname, tab)
       assert.equal(root.dataset.scene, id)
       assert.equal(root.dataset.sky, phase)
       assert.equal(root.dark, phase === 'night')
@@ -269,21 +275,37 @@ test('a dusk preview leaves the saved sky and scene untouched', () => {
   assert.deepEqual(writes, [])
 })
 
-test('first paint dates old preferences once and retires them after a sleeping tab wakes', () => {
-  const values = new Map([
-    [skyKey, 'light'],
-    [sceneKey, 'rail']
-  ])
-  const storage = { getItem: (k) => values.get(k), setItem: (k, v) => values.set(k, v) }
-  assert.equal(boot('', storage, local(27, 23)).dark, false)
-  const saved = values.get(skyKey)
-  assert.equal(saved, 'light@' + local(28, 6).getTime())
-  assert.equal(boot('', storage, local(28, 3)).dark, false)
-  assert.equal(values.get(skyKey), saved)
-  assert.equal(boot('', storage, local(28, 19)).dark, true)
-  assert.equal(values.get(skyKey), 'clock')
-  assert.equal(values.get(sceneKey), 'rail')
-  values.set(skyKey, 'fixed-light')
-  assert.equal(boot('', storage, local(28, 19)).dark, false)
-  assert.equal(values.get(skyKey), 'fixed-light')
+test('at 20:02 first paint ignores old local choices and scopes temporary daylight to one tab', () => {
+  const now = local(27, 20, 2)
+  const daylight = resolveSky('light', now).value
+  const tab = { getItem: (key) => (key === tabSkyKey ? daylight : null) }
+  for (const old of [null, 'light', 'dusk', 'clock', daylight, 'fixed-invalid']) {
+    const storage = { getItem: (key) => (key === sceneKey ? 'headland' : old) }
+    for (const path of ['/', '/listen/', '/notes/sunset.html']) {
+      const fresh = boot('', storage, now, path)
+      assert.equal(fresh.dataset.sky, 'night')
+      assert.equal(fresh.dataset.scene, 'headland')
+      assert.equal(boot('', storage, now, path, tab).dataset.sky, 'day')
+      assert.equal(boot('?sky=dusk', storage, now, path, tab).dataset.sky, 'dusk')
+    }
+  }
+  const locked = { getItem: (key) => (key === skyKey ? 'fixed-dusk' : 'headland') }
+  assert.equal(boot('', locked, now, '/', tab).dataset.sky, 'dusk')
+  assert.equal(boot('?sky=night', locked, now, '/', tab).dataset.sky, 'night')
+})
+
+test('a sleeping tab drops stale overrides and either storage can be unavailable', () => {
+  const now = local(27, 18, 59)
+  const choice = resolveSky('light', now).value
+  const tab = { getItem: () => choice }
+  const blocked = {
+    getItem() {
+      throw Error('Storage unavailable')
+    }
+  }
+  const fixed = { getItem: (key) => (key === skyKey ? 'fixed-dark' : 'rail') }
+  assert.equal(boot('', blocked, now, '/', tab).dataset.sky, 'day')
+  assert.equal(boot('', blocked, local(27, 19), '/', tab).dataset.sky, 'night')
+  assert.equal(boot('', fixed, now, '/', blocked).dataset.sky, 'night')
+  assert.equal(boot('', blocked, now, '/', blocked).dataset.sky, 'dusk')
 })

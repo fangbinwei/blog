@@ -134,9 +134,8 @@ async function load(id, hours = 0) {
             >跟随当地时间
             <small v-if="sky.preview">正在预览{{ skyNames[sky.phase] }}，不影响偏好</small>
             <small v-else-if="sky.temporary"
-              >临时{{ skyNames[sky.phase] }}，{{
-                String(new Date(sky.until).getHours()).padStart(2, '0')
-              }}:00 恢复自动</small
+              >仅当前标签页 · 临时{{ skyNames[sky.phase] }}至
+              {{ String(new Date(sky.until).getHours()).padStart(2, '0') }}:00</small
             >
             <small v-else-if="sky.auto">06:00 白天 · 17:00 黄昏 · 19:00 夜晚</small>
             <small v-else>已固定{{ skyNames[sky.phase] }}，可用页顶按钮切换</small>

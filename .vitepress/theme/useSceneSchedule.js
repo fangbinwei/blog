@@ -5,7 +5,9 @@ import {
   intervals,
   sceneKey,
   skyKey,
+  tabSkyKey,
   skyModes,
+  savedSky,
   scenePreview,
   listeningHref,
   resolveScene,
@@ -23,17 +25,22 @@ export function useSceneSchedule(isDark) {
   const displayedSky = ref('day')
   const nextPhase = computed(() => ({ day: 'dusk', dusk: 'night', night: 'day' })[target.value])
   let timer, events, pending, pendingSky
+  function storageFor(key) {
+    return key === tabSkyKey ? sessionStorage : localStorage
+  }
   function read(key) {
     if (memory.has(key)) return memory.get(key)
     try {
-      return localStorage.getItem(key)
+      return storageFor(key).getItem(key)
     } catch {
       return null
     }
   }
   function save(key, value) {
     try {
-      localStorage.setItem(key, value)
+      const storage = storageFor(key)
+      if (value === null) storage.removeItem(key)
+      else storage.setItem(key, value)
       memory.delete(key)
     } catch {
       memory.set(key, value)
@@ -72,7 +79,8 @@ export function useSceneSchedule(isDark) {
     else change()
   }
 
-  function applySky(mode, manual = false) {
+  function applySky(mode) {
+    const manual = mode !== undefined
     if (manual) {
       const url = new URL(location.href)
       if (url.searchParams.has('sky')) {
@@ -80,21 +88,28 @@ export function useSceneSchedule(isDark) {
         history.replaceState(history.state, '', url)
       }
     }
-    const next = resolveSky(mode, new Date(), location.search)
-    if (manual || (!next.preview && mode && mode !== next.value)) save(skyKey, next.value)
+    const persistent = read(skyKey)
+    const tab = read(tabSkyKey)
+    const next = resolveSky(mode ?? savedSky(persistent, tab), new Date(), location.search)
+    if (!next.preview) {
+      const lock = next.auto ? null : next.value
+      const temporary = next.temporary ? next.value : null
+      if (persistent !== lock) save(skyKey, lock)
+      if (tab !== temporary) save(tabSkyKey, temporary)
+    }
     sky.value = next
     setSky(next.phase, manual)
   }
 
   function chooseSky(phase) {
     const mode = skyModes[phase]
-    applySky(sky.value.auto ? mode : 'fixed-' + mode, true)
+    applySky(sky.value.auto ? mode : 'fixed-' + mode)
     if (pending) refresh()
     else schedule()
   }
 
   function setAutoSky(enabled) {
-    applySky(enabled ? 'clock' : 'fixed-' + skyModes[target.value], true)
+    applySky(enabled ? 'clock' : 'fixed-' + skyModes[target.value])
     schedule()
   }
 
@@ -141,7 +156,7 @@ export function useSceneSchedule(isDark) {
 
   function refresh() {
     if (document.hidden) return
-    applySky(read(skyKey))
+    applySky()
     const stored = read(sceneKey)
     const preview = scenePreview(location)
     const next = resolveScene(sceneIds, intervals, stored, preview, Date.now())
@@ -177,7 +192,6 @@ export function useSceneSchedule(isDark) {
   if (typeof document !== 'undefined') {
     const root = document.documentElement
     if (root.dataset.sessionScene) memory.set(sceneKey, root.dataset.sessionScene)
-    if (root.dataset.sessionSky) memory.set(skyKey, root.dataset.sessionSky)
     watch(
       displayedSky,
       (phase) => {

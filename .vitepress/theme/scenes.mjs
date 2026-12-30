@@ -7,6 +7,7 @@ export const scenes = [
 ]
 export const sceneKey = 'sola-scene'
 export const skyKey = 'sola-sky'
+export const tabSkyKey = 'sola-sky-tab'
 export const sceneIds = scenes.map(({ id }) => id)
 export const intervals = [1, 6, 24, 168]
 
@@ -54,6 +55,13 @@ export function resolveScene(ids, periods, stored, preview, now, random = Math.r
 
 export const skyNames = { day: '白天', dusk: '黄昏', night: '夜晚' }
 export const skyModes = { day: 'light', dusk: 'dusk', night: 'dark' }
+
+// Only an explicit lock belongs to the whole site. Ignore old local overrides,
+// even when their original deadline is still in the future.
+export function savedSky(persistent, tab, modes = skyModes) {
+  if (Object.values(modes).some((mode) => persistent === 'fixed-' + mode)) return persistent
+  return tab?.includes('@') ? tab : null
+}
 
 // Stringified into the head. Preserve the original light/dark storage keys.
 // A shared preview changes just this view, leaving the reader's clock intact.

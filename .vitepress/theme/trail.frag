@@ -236,6 +236,12 @@ void main() {
     if (landscape == 1 || landscape == 2)
       glow = 1.-smoothstep(horizon-.10,horizon+.19,uv.y);
     light = (sky*body+(1.-sky*body)*halo*glow)*(1.-smoothstep(.85,1.,d));
+    if (landscape == 2 && season == 1 && !moon) {
+      float noon = 1.-smoothstep(.04,.25,nightfall);
+      vec3 pearl = mix(vec3(1.,.877,.585),vec3(1.,1.,.964),body);
+      tint = mix(tint,pearl,noon);
+      light *= 1.-.73*noon*(1.-body);
+    }
   } else if (kind == 8) {
     // The lens swings through a horizontal circle. Along its axis the beam
     // foreshortens and pitches up towards the viewer, down towards the horizon.
@@ -283,6 +289,21 @@ void main() {
     }
     tint = mix(straw,blue,nightfall);
     light = max(.81*stem,fringe*ink)*smoothstep(.0,.41,h)*(1.-smoothstep(.89,1.,h));
+  } else if (kind == 16) {
+    tint = mix(vec3(1.,.98,.91),vec3(.54,.77,.98),nightfall);
+    float thread = uv.y + .19*sin(3.5*uv.x+phase) + .11*sin(7.*uv.x-phase*.7);
+    float fine = exp(-8.2*thread*thread);
+    light = (.67*fine+.33*exp(-2.*r))*(1.-smoothstep(.04,.98,r));
+  } else if (kind == 17) {
+    tint = vec3(.16,.93,.78);
+    vec2 st = vec2(.443,.211)+uv*vec2(.206,.211);
+    float foot = .31+.047*sin(st.x*15.5-.7)+.012*sin(st.x*48.+1.)+.023*sin(st.x*24.);
+    float height = foot-st.y;
+    float ray = st.x+.12*(st.y-.3);
+    float flow = .5+.5*sin(31.*ray-.56*time+.59*sin(46.*ray+.42*time));
+    float glow = smoothstep(-.008,.056,height)*exp(-max(height,0.)*11.);
+    light = glow*flow*(.78+.15*sin(212.*ray+.43*time)+.07*cos(399.*ray))*
+      (1.-smoothstep(.42,1.,p.x))*(1.-smoothstep(.8,1.,p.y));
   } else if (kind == 10) {
     tint = mix(vec3(.97,.963,.9),vec3(.48,.67,.91),nightfall);
     float wisps = uv.y + .17*sin(6.*uv.x+phase)+.066*sin(13.*uv.x+2.*phase);

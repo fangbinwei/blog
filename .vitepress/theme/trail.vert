@@ -387,6 +387,30 @@ void main() {
     // Only a few short, dried stems protrude through the first snowfall.
     if (season == 3) opacity *= !bank && id%3 == 0 ? .34 : 0.;
     phase = gust*(.46+b);
+  } else if (landscape == 2 && id < 68) {
+    // Wind slips around the blade tips, then the eddies spread and dissolve.
+    // Ages are staggered. The first and last samples are both transparent.
+    float age = fract((n-47.)/21. + time*(.276+.057*c));
+    float side = mod(n,2.)*2.-1.;
+    float d = .81*time+phase+3.4*age;
+    float spread = 25.+10.*b+age*(18.+27.*c);
+    float x = 14.+age*(193.+36.*b);
+    float y = side*spread*(.84+.18*cos(phase+age*5.)) + 8.*sin(d);
+    kind = 16;
+    center = fly(vec2(.84963,.68889)*art+vec2(x,y));
+    proximity = .89;
+    angle = side*.094 + .10*cos(d);
+    float fade = smoothstep(.0,.23,age)*(1.-smoothstep(.44,1.,age));
+    radius = vec2(16.+age*46.,2.8+age*11.);
+    opacity = airborne ? (.082+.108*b)*fade : 0.;
+    phase += 5.6*age;
+  } else if (landscape == 2 && season == 3 && id == 68) {
+    // A passing pulse along the painted green curtain. No image displacement.
+    kind = 17;
+    proximity = .05;
+    center = vec2(.443,.211)*art;
+    radius = vec2(.206,.211)*art;
+    opacity = .123*smoothstep(.61,1.,nightfall);
   } else if (landscape == 3 && id < 61) {
     // Wood smoke rises above the western chimney before the sea wind catches it.
     kind = 10;

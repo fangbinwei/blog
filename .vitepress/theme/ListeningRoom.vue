@@ -5,7 +5,7 @@ import Trail from './Trail.vue'
 import MusicPlayer from './MusicPlayer.vue'
 import { data as posts } from './posts.data.js'
 
-const note = posts.find((article) => article.url === '/notes/sunset.html')
+const note = posts.find((article) => article.url.replace(/\.html$/, '') === '/notes/sunset')
 </script>
 
 <template>

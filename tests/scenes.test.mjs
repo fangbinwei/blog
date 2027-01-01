@@ -2,10 +2,11 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { runInNewContext } from 'node:vm'
 import { readFileSync } from 'node:fs'
-import { sceneBoot } from '../.vitepress/sceneBoot.mjs'
+import { primeHero, sceneBoot } from '../.vitepress/sceneBoot.mjs'
 import {
   sceneIds,
   sceneImage,
+  posterImage,
   airAsset,
   motionSheet,
   scenes,
@@ -429,4 +430,45 @@ test('a sleeping tab drops stale overrides and either storage can be unavailable
   assert.equal(boot('', blocked, local(27, 19), '/', tab).dataset.sky, 'night')
   assert.equal(boot('', fixed, now, '/', blocked).dataset.sky, 'night')
   assert.equal(boot('', blocked, now, '/', blocked).dataset.sky, 'dusk')
+})
+
+test('only the active poster is requested at high priority, with matching preview and textures', () => {
+  for (const compact of [false, true]) {
+    for (const scene of sceneIds)
+      for (const season of seasonIds)
+        for (const sky of ['day', 'dusk', 'night']) {
+          const requests = []
+          let placeholder
+          const root = {
+            dataset: { scene, season, sky },
+            style: {
+              setProperty(k, v) {
+                if (k === '--poster-preview') placeholder = v
+              }
+            }
+          }
+          class FakeImage {
+            set src(value) {
+              requests.push([value, this.fetchPriority])
+            }
+            decode() {
+              return new Promise(() => {})
+            }
+          }
+          runInNewContext(primeHero, {
+            window: {},
+            document: { documentElement: root },
+            Image: FakeImage,
+            matchMedia(query) {
+              assert.equal(query, '(max-width: 720px)')
+              return { matches: compact }
+            }
+          })
+          const expected = (compact ? '/compact' : '') + sceneImage(sky, scene, false, season)
+          assert.deepEqual(requests, [[expected, 'high']])
+          assert.equal(posterImage(sky, scene, season, compact), expected)
+          assert.equal(root.dataset.poster, 'waiting')
+          assert.match(placeholder, /^url\(data:image\/webp;base64,/)
+        }
+  }
 })

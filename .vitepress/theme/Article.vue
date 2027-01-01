@@ -5,13 +5,14 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import mediumZoom from 'medium-zoom'
 import { data as posts } from './posts.data.js'
 import { ArrowLeft, ArrowRight } from '@lucide/vue'
-const { page, frontmatter: fm } = useData()
+const { page, frontmatter: fm, site } = useData()
 const related = computed(() =>
   posts
     .filter(
       (p) =>
         p.category === fm.value.category &&
-        p.url !== '/' + page.value.relativePath.replace(/\.md$/, '.html')
+        p.url !==
+          '/' + page.value.relativePath.replace(/\.md$/, site.value.cleanUrls ? '' : '.html')
     )
     .slice(0, 3)
 )

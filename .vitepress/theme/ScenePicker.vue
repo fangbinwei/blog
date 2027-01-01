@@ -13,7 +13,7 @@ import {
   ChevronDown
 } from '@lucide/vue'
 import { data as posts } from './posts.data.js'
-import { scenes, intervals, sceneImage, skyNames, seasonNames } from './scenes.mjs'
+import { scenes, intervals, posterImage, sceneImage, skyNames, seasonNames } from './scenes.mjs'
 
 const {
   selected: current,
@@ -56,7 +56,7 @@ async function prepare(id, quarter) {
   const image = new Image()
   request = image
   const phase = sky.value.phase
-  image.src = sceneImage(phase, scene, false, next)
+  image.src = posterImage(phase, scene, next)
   try {
     await image.decode()
     if (request !== image) return false

@@ -1,7 +1,7 @@
 import { skyProgress } from './sunCycle.mjs'
 import vertex from './trail.vert?raw'
 import fragment from './trail.frag?raw'
-import { airAsset, motionSheet, sceneImage } from './scenes.mjs'
+import { airAsset, motionSheet, posterImage, sceneImage } from './scenes.mjs'
 import { linkProgram } from './linkProgram.js'
 export { createMist } from './mist.js'
 
@@ -124,7 +124,8 @@ export function createTrail(canvas, initial, { study = false } = {}) {
   function loadLayer(index, decoded) {
     const period = periods[index]
     const image = decoded || (source?.phase === period ? source.image : undefined)
-    layers[index].load(sceneImage(period, id, false, quarter), undefined, image)
+    const url = study ? sceneImage(period, id, false, quarter) : posterImage(period, id, quarter)
+    layers[index].load(url, undefined, image)
   }
   return {
     select,

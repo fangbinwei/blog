@@ -14,13 +14,14 @@ import {
   listeningHref,
   resolveScene,
   resolveSky,
-  sceneImage
+  posterImage
 } from './scenes.mjs'
 
 export function useSceneSchedule(isDark) {
   const route = useRoute()
   const scene = shallowRef({ id: sceneIds[0], hours: 0 })
   const switchScene = shallowRef()
+  const displayedPoster = shallowRef(null)
   const season = shallowRef(resolveSeason(null, new Date()))
   const displayedScene = shallowRef({ id: sceneIds[0], season: season.value.id })
   const sky = shallowRef(resolveSky('clock', new Date()))
@@ -64,7 +65,7 @@ export function useSceneSchedule(isDark) {
       const image = new Image()
       pendingSky.value = { image, previous }
       image.fetchPriority = 'high'
-      image.src = sceneImage(phase, scene.value.id, false, season.value.id)
+      image.src = posterImage(phase, scene.value.id, season.value.id)
       image.decode().then(
         () => {
           if (pendingSky.value?.image !== image) return
@@ -200,7 +201,7 @@ export function useSceneSchedule(isDark) {
     const phase = target.value
     const image = new Image()
     pending = image
-    image.src = sceneImage(phase, next.id, false, when.id)
+    image.src = posterImage(phase, next.id, when.id)
     try {
       await image.decode()
     } catch {
@@ -286,6 +287,7 @@ export function useSceneSchedule(isDark) {
   provide('sceneSchedule', {
     selected: computed(() => scene.value.id),
     displayedScene,
+    displayedPoster,
     switchScene,
     rotation: computed(() => scene.value.hours),
     preview: computed(() => scene.value.preview),

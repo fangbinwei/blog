@@ -7,6 +7,7 @@ import { DOMParser, parseHTML } from 'linkedom'
 import sharp from 'sharp'
 import { createHash } from 'node:crypto'
 import panoramas from '../tests/panoramas.json' with { type: 'json' }
+import previews from '../.vitepress/previews.json' with { type: 'json' }
 import legacy from '../tests/legacy.json' with { type: 'json' }
 import { apps, guide, projects, featuredTools, github, mark } from '../.vitepress/theme/site.js'
 import { sceneImage, scenes, seasonIds, airAsset } from '../.vitepress/theme/scenes.mjs'
@@ -22,6 +23,16 @@ const pages = new Map()
 for (const file of files) {
   if (!file.endsWith('.html')) continue
   const { document } = parseHTML(read(file))
+  const prime = document.getElementById('prime-hero')
+  if (document.querySelector('.panorama')) {
+    const head = document.head
+    const nodes = [...head.children]
+    const restore = nodes.indexOf(document.getElementById('restore-scene'))
+    const start = nodes.indexOf(prime)
+    const css = nodes.indexOf(head.querySelector('link[as=style]'))
+    assert(restore >= 0 && start > restore && css > start, 'Check panorama priority on ' + file)
+    assert(!head.querySelector('link[href="/vp-icons.css"]') || read('vp-icons.css').trim())
+  } else assert(!prime, 'Unused panorama request on ' + file)
   pages.set(file, document)
 }
 const resolveFile = (path) => (path.endsWith('/') ? path + 'index.html' : path)
@@ -127,6 +138,32 @@ for (const season of seasonIds) {
   }
 }
 assert.deepEqual([...unchecked], [], 'Unreferenced panorama hashes')
+// Bind both derivatives to the approved originals without another per-file manifest.
+const names = Object.keys(panoramas).sort()
+assert.deepEqual(
+  Object.keys(previews).sort(),
+  names.map((name) => '/' + name)
+)
+const variants = createHash('sha256')
+for (const name of names) {
+  const compact = readFileSync(join(root, 'compact', name))
+  const preview = previews['/' + name]
+  assert.match(preview, /^data:image\/webp;base64,[A-Za-z0-9+/]+=*$/, name)
+  const tiny = Buffer.from(preview.split(',')[1], 'base64')
+  for (const [data, size] of [
+    [compact, 1728],
+    [tiny, 48]
+  ]) {
+    const { format, width, height } = await sharp(data).metadata()
+    assert.deepEqual([format, width, height], ['webp', size, size / 3], name)
+  }
+  variants.update(name).update(panoramas[name]).update(compact).update(preview)
+}
+assert.equal(
+  variants.digest('hex'),
+  '4e3f276f3d9ecffc0c317c4cfee5ca590916021d33d074bdc0980ce393f80aa4',
+  'Panoramas changed. Refresh the compact images, previews and their shared digest.'
+)
 assert.ok(home.querySelector('button.scenes'))
 assert.ok(home.querySelector('.panorama[aria-hidden=true] canvas'))
 assert.equal(home.querySelectorAll('h1').length, 1)

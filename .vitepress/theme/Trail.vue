@@ -4,6 +4,7 @@ import TrailTouch from './TrailTouch.vue'
 import ScenePicker from './ScenePicker.vue'
 import { scenes } from './scenes.mjs'
 import { createSunCycle, skyProgress } from './sunCycle.mjs'
+import { loadPoster } from './poster.mjs'
 import { createCamera } from './camera.mjs'
 import { createMistCycle } from './mistCycle.mjs'
 import { Pause, Play } from '@lucide/vue'
@@ -18,7 +19,7 @@ const available = ref(false)
 const touch = ref(false)
 const running = ref(false)
 const camera = createCamera()
-const { displayedScene, displayedSky, switchScene } = inject('sceneSchedule')
+const { displayedScene, displayedSky, switchScene, displayedPoster } = inject('sceneSchedule')
 const selected = computed(() => displayedScene.value.id)
 const artwork = computed(() => ({
   ...(scenes.find((item) => item.id === selected.value) || scenes[0]),
@@ -42,9 +43,34 @@ onMounted(() => {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)')
   // Keep the decoded image itself under the canvas. Assigning the same URL
   // to a CSS background can start a second request when caching is disabled.
-  let prepared, animate
+  const root = document.documentElement
+  let prepared,
+    animate,
+    ready = false,
+    start
+  const cancelPoster = loadPoster((poster) => {
+    prepared = poster
+    showBackdrop(poster.phase)
+  })
   function showBackdrop(phase) {
-    if (prepared?.phase === phase) backdrop.value?.replaceChildren(prepared.image)
+    if (prepared?.phase !== phase || !backdrop.value) return
+    const image = prepared.image
+    if (backdrop.value.firstElementChild !== image) backdrop.value.replaceChildren(image)
+    displayedPoster.value = image
+    if (!ready) {
+      ready = true
+      cancelPoster()
+      root.dataset.poster = 'ready'
+      start?.()
+    }
+  }
+  let stopMotion
+  dispose = () => {
+    stopMotion?.()
+    cancelPoster()
+    displayedPoster.value = null
+    delete root.dataset.poster
+    root.style.removeProperty('--poster-preview')
   }
   switchSky.value = (phase, image) => {
     if (mist.entering) {
@@ -68,7 +94,7 @@ onMounted(() => {
   const hasTouch = navigator.maxTouchPoints > 0 || matchMedia('(any-pointer: coarse)').matches
   touch.value = hasTouch && !reduce.matches
   const desktop = matchMedia('(min-width: 721px) and (any-hover: hover) and (any-pointer: fine)')
-  const active = () => !paused.value && visible && !document.hidden && available.value
+  const active = () => ready && !paused.value && visible && !document.hidden && available.value
 
   const cycle = createSunCycle(skyProgress[displayedSky.value])
   function endMist() {
@@ -237,6 +263,7 @@ onMounted(() => {
         const trail = await import('./trail.js')
         if (!active() || events.signal.aborted) return
         scene = trail.createTrail(el, artwork.value)
+        scene.select(artwork.value, prepared)
         createMist = trail.createMist
         resize()
         rendered.value = true
@@ -259,6 +286,7 @@ onMounted(() => {
     render()
   }
 
+  start = sync
   const view = new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting
     sync()
@@ -318,7 +346,7 @@ onMounted(() => {
       render()
     }
   })
-  dispose = () => {
+  stopMotion = () => {
     events.abort()
     view.disconnect()
     size.disconnect()
@@ -354,8 +382,31 @@ onUnmounted(() => {
   </div>
 </template>
 <style scoped>
-.panorama:has(.backdrop > img) {
+/* With scripting off, the panorama keeps its original CSS background. */
+:root[data-scene] .panorama {
   background-image: none;
+}
+:root[data-poster] .panorama::after {
+  content: '';
+  position: absolute;
+  inset: -2%;
+  background: var(--poster-preview, none) center / 100% 100% no-repeat;
+  filter: blur(9px);
+  pointer-events: none;
+}
+:root[data-poster='waiting'] .panorama :is(canvas, .disc) {
+  visibility: hidden;
+}
+:root[data-poster='ready'] .panorama::after {
+  opacity: 0;
+  visibility: hidden;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-poster='ready'] .panorama::after {
+    transition:
+      opacity 360ms ease-out,
+      visibility 0s 360ms;
+  }
 }
 /* A lost WebGL context can present opaque white. Keep the layout dimensions
    for resize measurements, but show only the static scene and its disc. */

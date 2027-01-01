@@ -1,10 +1,14 @@
 <script setup>
-import { useId, inject, ref, onMounted } from 'vue'
-import { sceneImage } from './scenes.mjs'
+import { useId, inject, ref, watchPostEffect } from 'vue'
 const clipId = useId()
-const { displayedSky, displayedScene } = inject('sceneSchedule')
-const mounted = ref(false)
-onMounted(() => (mounted.value = true))
+const { displayedPoster } = inject('sceneSchedule')
+const screens = ref()
+// An SVG <image> can fetch the whole panorama again. Copy its decoded pixels instead.
+watchPostEffect(() => {
+  const canvas = screens.value
+  const image = displayedPoster.value
+  if (canvas && image) canvas.getContext('2d')?.drawImage(image, 0, 0, canvas.width, canvas.height)
+})
 </script>
 <template>
   <svg class="bridge" viewBox="0 0 320 125" aria-hidden="true">
@@ -21,14 +25,9 @@ onMounted(() => (mounted.value = true))
       <path d="M212 102h21l2 12h15v3h-55v-3h15z" />
     </g>
     <g :clip-path="'url(#' + clipId + ')'">
-      <image
-        v-if="mounted"
-        :href="sceneImage(displayedSky, displayedScene.id, false, displayedScene.season)"
-        x="10"
-        y="4"
-        width="300"
-        height="100"
-      />
+      <foreignObject x="10" y="4" width="300" height="100">
+        <canvas ref="screens" width="600" height="200" style="width: 100%; height: 100%" />
+      </foreignObject>
     </g>
     <path
       d="M55 66H225"

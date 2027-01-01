@@ -1,4 +1,7 @@
+import previews from './previews.json' with { type: 'json' }
 import {
+  sceneImage,
+  posterImage,
   sceneKey,
   skyKey,
   tabSkyKey,
@@ -43,4 +46,30 @@ export const sceneBoot = `(() => {
       catch { root.dataset.sessionScene = value }
     }
   }
+})()`
+
+// Only the home and listening documents carry the small, same-crop placeholders.
+// Hand the Image itself to Vue so even a no-cache response needs only one download.
+export const primeHero = `(() => {
+  const root = document.documentElement
+  const { sky, scene, season } = root.dataset
+  const sceneImage = ${sceneImage}
+  const image = window.__solaPoster = new Image()
+  image.fetchPriority = 'high'
+  image.src = (${posterImage})(sky, scene, season)
+  const previews = window.__solaPreviews = ${JSON.stringify(previews)}
+  root.style.setProperty('--poster-preview', 'url(' + previews[sceneImage(sky,scene,false,season).split('?')[0]] + ')')
+  root.dataset.poster = 'waiting'
+  // The static picture must still work if the application bundle is unavailable.
+  function reveal() {
+    if (window.__solaPoster !== image) return
+    const layer = document.querySelector('.panorama .backdrop')
+    if (layer) {
+      layer.replaceChildren(image)
+      root.dataset.poster = 'ready'
+    } else if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', reveal, { once: true })
+    }
+  }
+  image.decode().then(reveal, () => {})
 })()`

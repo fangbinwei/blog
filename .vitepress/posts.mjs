@@ -56,7 +56,7 @@ export function listPosts(pages) {
         url,
         author: f.author,
         scene: f.scene,
-        cover: articleCover(f, url),
+        cover: articleCover(f, url.endsWith('.html') ? url : url + '.html'),
         interactive: f.interactive === true
       }
     })

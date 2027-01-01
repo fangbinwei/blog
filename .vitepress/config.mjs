@@ -1,12 +1,13 @@
 import { defineConfig, createContentLoader } from 'vitepress'
-import { writeFile } from 'node:fs/promises'
+import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { listPosts } from './posts.mjs'
 import { iconVersion, mark, projects } from './theme/site.js'
-import { sceneBoot } from './sceneBoot.mjs'
+import { sceneBoot, primeHero } from './sceneBoot.mjs'
 import legacyImages from './legacyImages.json' with { type: 'json' }
 
-const origin = 'https://blog.solaz.top'
+const pages = process.env.BLOG_TARGET === 'pages'
+const origin = pages ? 'https://blog.nicelittle.app' : 'https://blog.solaz.top'
 const title = 'Sola'
 const xml = (s) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
 const archived = new Set()
@@ -14,6 +15,7 @@ const archived = new Set()
 export default defineConfig({
   vite: { optimizeDeps: { include: ['@lucide/vue', 'medium-zoom'] } },
   srcDir: 'content',
+  cleanUrls: pages,
   srcExclude: projects.length ? [] : ['projects/**'],
   lang: 'zh-CN',
   title,
@@ -60,8 +62,26 @@ export default defineConfig({
       }
     }
   },
+  transformHtml(html, _, { page }) {
+    if (page !== 'index.md' && page !== 'listen/index.md') return
+    // Select a single exposure before blocking stylesheets delay the first request.
+    const script = html.match(/<script id="restore-scene">[^]*?<\/script>/)?.[0]
+    if (!script) throw Error('Missing scene selection script')
+    return html
+      .replace(script, '')
+      .replace(
+        '<link rel="preload stylesheet"',
+        () =>
+          script +
+          '<script id="prime-hero">' +
+          primeHero +
+          '</script>\n    <link rel="preload stylesheet"'
+      )
+  },
   transformPageData(page) {
-    const path = page.relativePath.replace(/(^|\/)index\.md$/, '$1').replace(/\.md$/, '.html')
+    const path = page.relativePath
+      .replace(/(^|\/)index\.md$/, '$1')
+      .replace(/\.md$/, pages ? '' : '.html')
     const head = (page.frontmatter.head ||= [])
     // The global fallback covers VitePress's generated 404. Each normal
     // page needs its own tag so the client router can swap it on navigation.
@@ -76,7 +96,18 @@ export default defineConfig({
     hostname: origin,
     transformItems: (items) => items.filter((i) => !archived.has(i.url))
   },
-  async buildEnd({ outDir }) {
+  async buildEnd({ outDir, pages: sources }) {
+    // VitePress links its icon sheet even when the custom theme uses no icons from it.
+    if (!(await readFile(join(outDir, 'vp-icons.css'), 'utf8')).trim()) {
+      for (const page of [...sources, '404.md']) {
+        const file = join(outDir, page.replace(/\.md$/, '.html'))
+        const html = await readFile(file, 'utf8')
+        await writeFile(
+          file,
+          html.replace('<link rel="preload stylesheet" href="/vp-icons.css" as="style">', '')
+        )
+      }
+    }
     const posts = await createContentLoader('**/*.md', { transform: listPosts }).load()
     const items = posts
       .map(

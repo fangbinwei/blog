@@ -1,4 +1,4 @@
-import { seasonIds } from '../../scripts/scene-assets.mjs'
+import { sceneImage, seasonIds } from '../../scripts/scene-assets.mjs'
 export {
   seasonIds,
   seasonNames,
@@ -6,6 +6,12 @@ export {
   airAsset,
   motionSheet
 } from '../../scripts/scene-assets.mjs'
+
+// Use the same colour plate for the CSS poster and both WebGL exposures.
+// Keep this function serializable for the first request in <head>.
+export function posterImage(phase, id, season, compact = matchMedia('(max-width: 720px)').matches) {
+  return (compact ? '/compact' : '') + sceneImage(phase, id, false, season)
+}
 
 // Orbit coordinates are fractions of the original 3:1 frame (x, y, horizon).
 export const scenes = [

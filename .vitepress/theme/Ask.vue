@@ -2,7 +2,7 @@
 import { ref, computed } from 'vue'
 import { useData } from 'vitepress'
 import { Copy, Sparkles, X } from '@lucide/vue'
-const { page, frontmatter } = useData()
+const { frontmatter } = useData()
 const modal = ref(),
   preview = ref()
 const parts = ref([]),
@@ -45,12 +45,7 @@ function show() {
 const prompt = computed(() => {
   const part = parts.value[section.value]
   if (!part) return ''
-  const url =
-    location.origin +
-    '/' +
-    page.value.relativePath.replace(/\.md$/, '.html') +
-    '#' +
-    encodeURIComponent(part.id)
+  const url = location.origin + location.pathname + '#' + encodeURIComponent(part.id)
   const text = part.text.length > 4000 ? part.text.slice(0, 4000) + '…（节选）' : part.text
   return [
     question.value,

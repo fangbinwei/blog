@@ -9,10 +9,10 @@ if (!['oss', 'pages'].includes(target) || extra.length) {
   console.error('Usage: node scripts/verify-release.mjs oss|pages [directory]')
   process.exit(1)
 }
-const mirror = target === 'pages'
-const origin = mirror ? 'https://blog.nicelittle.app' : 'https://blog.solaz.top'
+const pages = target === 'pages'
+const origin = pages ? 'https://blog.nicelittle.app' : 'https://blog.solaz.top'
 const root =
-  directory ?? join(import.meta.dirname, '../.vitepress', mirror ? 'pages-mirror' : 'dist')
+  directory ?? join(import.meta.dirname, '../.vitepress', pages ? 'pages-mirror' : 'dist')
 const read = (path) => readFileSync(join(root, path.split('?')[0]))
 
 // Probe the same hashed bundles and versioned scene URLs that visitors request.
@@ -31,7 +31,7 @@ const scenes = read(css)
   .match(/\/(?:day|dusk|night)-[\w-]+\.webp(?:\?v=\d+)?/g)
 if (!scenes?.some((path) => path.startsWith('/dusk-')))
   throw new Error('Missing dusk hero images in ' + css)
-const retired = new Set(mirror ? ['/marks/', '/scenes/', '/scenes/blender/'] : [])
+const retired = new Set(pages ? ['/marks/', '/scenes/', '/scenes/blender/'] : [])
 const paths = new Set([
   '/',
   '/guide/',
@@ -52,7 +52,7 @@ const paths = new Set([
   ...seasonIds.flatMap((season) =>
     ['motion', 'layers', 'flags'].map((part) => airAsset(part, season))
   ),
-  ...scenes.flatMap((image) => [image, '/scenes' + image])
+  ...scenes.flatMap((image) => [image, '/compact' + image, '/scenes' + image])
 ])
 
 // Check a seek into the track, not just a prefix that a stale cache could serve.
@@ -81,14 +81,15 @@ async function verifySeek(url, expected) {
 async function verify(path) {
   const file = path.endsWith('/') ? path + 'index.html' : path
   const expected = retired.has(path) ? null : read(file)
-  if (
-    !mirror &&
-    file.endsWith('.html') &&
-    /<meta name="robots" content="(?:noindex|none)\b/i.test(expected)
-  ) {
-    throw new Error(file + ' should be indexable in the production build')
+  const url = origin + (pages ? path.replace(/\.html$/, '') : path)
+  if (expected && file.endsWith('.html')) {
+    if (/<meta name="robots" content="(?:noindex|none)\b/i.test(expected))
+      throw new Error(file + ' should be indexable in the production build')
+    const canonicals = expected.toString().match(/<link rel="canonical"[^>]*>/g)
+    if (canonicals?.length !== 1 || !canonicals[0].includes(`href="${url}"`)) {
+      throw new Error('Expected a self-referencing canonical on ' + url)
+    }
   }
-  const url = origin + (mirror ? path.replace(/\.html$/, '') : path)
   for (let attempt = 0; ; attempt++) {
     try {
       const response = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(20_000) })
@@ -113,7 +114,7 @@ async function verify(path) {
         throw new Error('ICO served as ' + mime)
       if (file === touch && mime !== 'image/png') throw new Error('PNG served as ' + mime)
       if (file.includes('.webp') && mime !== 'image/webp') throw new Error('WebP served as ' + mime)
-      if (mirror ? !/\bnoindex\b/i.test(robots) : /\b(noindex|none)\b/i.test(robots)) {
+      if (/\b(noindex|none)\b/i.test(robots)) {
         throw new Error('Unexpected X-Robots-Tag: ' + (robots || '(absent)'))
       }
       if (!actual.equals(expected)) throw new Error('Content differs from the built release')

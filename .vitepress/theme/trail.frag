@@ -107,9 +107,12 @@ vec3 twilight(vec2 st, vec3 day, vec3 night) {
 }
 
 vec3 panorama(vec2 st) {
-  if (nightfall <= 0.) return texture(dayMap,st).rgb;
-  if (nightfall >= 1.) return texture(nightMap,st).rgb;
-  return twilight(st, texture(dayMap,st).rgb, texture(nightMap,st).rgb);
+  // Keep the ridgeline close to the CSS poster during light changes.
+  // Ease back to normal mip filtering as parallax picks up to avoid shimmer.
+  float bias = landscape == 4 ? -.5*(1.-smoothstep(.1,.75,camera.z)) : 0.;
+  if (nightfall <= 0.) return texture(dayMap,st,bias).rgb;
+  if (nightfall >= 1.) return texture(nightMap,st,bias).rgb;
+  return twilight(st, texture(dayMap,st,bias).rgb, texture(nightMap,st,bias).rgb);
 }
 
 vec4 detail(float frame, float light) {

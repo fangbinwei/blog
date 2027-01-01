@@ -1,8 +1,8 @@
 /* One set of URLs for the header, archive and article subjects. */
 :root {
-  --day-summit: url('/day-summit.webp?v=3');
-  --dusk-summit: url('/dusk-summit.webp?v=3');
-  --night-summit: url('/night-summit.webp?v=3');
+  --day-summit: url('/day-summit.webp?v=4');
+  --dusk-summit: url('/dusk-summit.webp?v=4');
+  --night-summit: url('/night-summit.webp?v=4');
   --day-headland: url('/day-headland.webp?v=4');
   --dusk-headland: url('/dusk-headland.webp?v=4');
   --night-headland: url('/night-headland.webp?v=4');
@@ -14,9 +14,9 @@
   --night-air: url('/night-air.webp?v=4');
 }
 :root[data-season='spring'] {
-  --day-summit: url('/day-summit-spring.webp?v=3');
-  --dusk-summit: url('/dusk-summit-spring.webp?v=3');
-  --night-summit: url('/night-summit-spring.webp?v=3');
+  --day-summit: url('/day-summit-spring.webp?v=4');
+  --dusk-summit: url('/dusk-summit-spring.webp?v=4');
+  --night-summit: url('/night-summit-spring.webp?v=4');
   --day-headland: url('/day-headland-spring.webp?v=4');
   --dusk-headland: url('/dusk-headland-spring.webp?v=4');
   --night-headland: url('/night-headland-spring.webp?v=4');
@@ -28,9 +28,9 @@
   --night-air: url('/night-air-spring.webp?v=4');
 }
 :root[data-season='autumn'] {
-  --day-summit: url('/day-summit-autumn.webp?v=3');
-  --dusk-summit: url('/dusk-summit-autumn.webp?v=3');
-  --night-summit: url('/night-summit-autumn.webp?v=3');
+  --day-summit: url('/day-summit-autumn.webp?v=4');
+  --dusk-summit: url('/dusk-summit-autumn.webp?v=4');
+  --night-summit: url('/night-summit-autumn.webp?v=4');
   --day-headland: url('/day-headland-autumn.webp?v=4');
   --dusk-headland: url('/dusk-headland-autumn.webp?v=4');
   --night-headland: url('/night-headland-autumn.webp?v=4');

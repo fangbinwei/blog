@@ -4,7 +4,7 @@ export const seasonIds = Object.keys(seasonNames)
 // Match the CSS request even if a browser has cached an older render.
 export function sceneImage(phase, id, thumbnail = false, season = 'summer') {
   const suffix = season === 'summer' ? '' : '-' + season
-  const updated = id === 'headland' || id === 'air' || (id === 'summit' && season === 'winter')
+  const updated = id === 'headland' || id === 'air' || id === 'summit'
   return `${thumbnail ? '/scenes/' : '/'}${phase}-${id}${suffix}.webp?v=${updated ? 4 : 3}`
 }
 

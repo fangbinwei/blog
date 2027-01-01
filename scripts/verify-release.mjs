@@ -114,10 +114,27 @@ async function verify(path) {
         throw new Error('ICO served as ' + mime)
       if (file === touch && mime !== 'image/png') throw new Error('PNG served as ' + mime)
       if (file.includes('.webp') && mime !== 'image/webp') throw new Error('WebP served as ' + mime)
-      if (/\b(noindex|none)\b/i.test(robots)) {
-        throw new Error('Unexpected X-Robots-Tag: ' + (robots || '(absent)'))
-      }
       if (!actual.equals(expected)) throw new Error('Content differs from the built release')
+      if (/\b(noindex|none)\b/i.test(robots)) {
+        // A revalidated Pages asset can retain the old noindex header after a
+        // 304. Check the current rule on a fresh cache key for identical media.
+        // HTML, robots.txt, feeds and sitemaps must pass at their public URL.
+        if (!pages || !/\.(?:ico|svg|png|webp|mp3)(?:\?|$)/.test(file)) {
+          throw new Error('Unexpected X-Robots-Tag: ' + robots)
+        }
+        const probe = new URL(url)
+        probe.searchParams.set('verify', process.env.GITHUB_RUN_ID || String(Date.now()))
+        const fresh = await fetch(probe, {
+          redirect: 'manual',
+          signal: AbortSignal.timeout(20_000)
+        })
+        const bytes = Buffer.from(await fresh.arrayBuffer())
+        if (fresh.status !== 200 || !bytes.equals(expected))
+          throw new Error('Fresh media differs from the built release')
+        if (/\b(noindex|none)\b/i.test(fresh.headers.get('x-robots-tag') || ''))
+          throw new Error('Unexpected noindex on fresh media')
+        console.warn(`${url}: cached ${robots}, verified fresh media and headers`)
+      }
       if (file.endsWith('.mp3')) await verifySeek(url, expected)
       return
     } catch (error) {

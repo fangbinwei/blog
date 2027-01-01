@@ -95,6 +95,18 @@ vec3 evening(vec2 st, vec3 day, vec3 night) {
   // Reuse actual illuminated windows and lamps from the night exposure.
   float lamp = smoothstep(.12,.62,night.r-night.b*.68)*smoothstep(.29,.84,night.r);
   shade = mix(shade, max(shade,night*vec3(1.12,1.,.87)),lamp*(landscape==3 ? .85 : .52));
+  if (landscape == 1) {
+    // Let the warm interior emerge down the carriage. The colour of the
+    // night exposure keeps the effect off the metal posts and luggage rack.
+    vec2 car = st*vec2(2172.,724.)-vec2(1645.,479.);
+    float row = smoothstep(-12.,-6.,car.x)*(1.-smoothstep(99.,108.,car.x));
+    float glass = row*(1.-smoothstep(15.,22.,abs(car.y+.16*car.x)));
+    float warm = smoothstep(.54,.87,night.r)*smoothstep(.11,.27,night.r-night.b);
+    float bay = clamp(floor((car.x+9.)/18.8),0.,5.);
+    float lit = smoothstep(.057,.144,nightfall-.021*bay);
+    vec3 cabin = mix(day*vec3(1.,.92,.83),night*vec3(1.02,1.,.96),lit);
+    shade = mix(shade,cabin,.68*glass*warm);
+  }
   // Cross directly from dusk to night, so windows never dim in between.
   return mix(mix(day,shade,sunset),night,blueHour);
 }
@@ -107,9 +119,10 @@ vec3 twilight(vec2 st, vec3 day, vec3 night) {
 }
 
 vec3 panorama(vec2 st) {
-  // Keep the ridgeline close to the CSS poster during light changes.
-  // Ease back to normal mip filtering as parallax picks up to avoid shimmer.
-  float bias = landscape == 4 ? -.5*(1.-smoothstep(.1,.75,camera.z)) : 0.;
+  // Match the resting poster more closely while the sky changes, then
+  // ease back to full mip filtering in motion. The airship's hull and
+  // background mask must always use the same unmodified filter.
+  float bias = landscape != 2 && !study ? -.5*(1.-smoothstep(.1,.75,camera.z)) : 0.;
   if (nightfall <= 0.) return texture(dayMap,st,bias).rgb;
   if (nightfall >= 1.) return texture(nightMap,st,bias).rgb;
   return twilight(st, texture(dayMap,st,bias).rgb, texture(nightMap,st,bias).rgb);
@@ -133,6 +146,17 @@ vec4 movingDetail(float light) {
   if (kind == -4) return detail(mod(floor(phase+.5),96.),light);
   float i = floor(phase);
   return mix(detail(i,light),detail(mod(i+1.,24.),light),fract(phase));
+}
+
+// A continuous density field for cloud banks and sea foam.
+float density(vec2 q) {
+  vec2 i = floor(q);
+  vec2 f = fract(q);
+  f *= f*(3.-2.*f);
+  vec4 h = dot(i,vec2(.1031,.1379))+vec4(0.,.1031,.1379,.241);
+  h = fract(h);
+  h = fract((h+31.7)*h*(h+7.53));
+  return mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y);
 }
 
 void main() {
@@ -246,24 +270,25 @@ void main() {
       light *= 1.-.73*noon*(1.-body);
     }
   } else if (kind == 8) {
-    // The lens swings through a horizontal circle. Along its axis the beam
-    // foreshortens and pitches up towards the viewer, down towards the horizon.
-    vec2 ray = vec2(-sin(phase),-.135*cos(phase));
+    // A side view resolves the shaft. Looking into the lens, its shorter
+    // projection is lost in the light scattered by the damp air.
+    vec2 ray = tileRect.xy;
     vec2 point = uv*vec2(640.,128.);
     float along = dot(point,ray)/dot(ray,ray);
-    float spread = 3.8+.045*max(0.,along);
+    float spread = 6.+.048*max(0.,along);
     float perp = dot(point,normalize(vec2(ray.y,-ray.x)))/spread;
-    float reach = smoothstep(6.,32.,along)*(1.-smoothstep(110.,640.,along));
-    float extinction = 1./(1.+max(along,0.)*.004);
-    float bloom = pow(max(0.,cos(phase)),24.);
+    float reach = smoothstep(10.,32.,along)*(1.-smoothstep(170.,630.,along));
+    float extinction = 1./(1.+max(along,0.)*.0031);
     float haze = .91+.055*sin(.037*point.x+time*.34)+.035*sin(.089*point.x+time*.22);
-    float beam = (.46*exp(-1.5*perp*perp)+.15*exp(-.14*perp*perp))
-               * reach*extinction*haze*(.70+.29*cos(phase));
+    float beam = (.54*exp(-2.3*perp*perp)+.19*exp(-.21*perp*perp))
+               * reach*extinction*haze*(.78+.22*tileRect.z)
+               * smoothstep(.04,.36,abs(ray.x));
     float dist = dot(point,point);
-    float lamp = .48*exp(-dist/255.)+(.13+.21*bloom)*exp(-dist/1450.);
-    tint = vec3(1.,.889,.68);
-    float visible = mix(smoothstep(15.,24.,abs(point.x)),1.,smoothstep(-.1,.1,cos(phase)));
-    light = visible*beam+lamp;
+    float lamp = .36*exp(-dist/255.)+(.095+.38*tileRect.w)*exp(-dist/1230.);
+    lamp += .16*tileRect.w*exp(-dist/4930.);
+    tint = mix(vec3(1.,.87,.63),vec3(1.,.97,.83),tileRect.w);
+    float visible = mix(smoothstep(18.,29.,abs(point.x)),1.,smoothstep(-.1,.1,tileRect.z));
+    light = (visible*beam+lamp)*(1.-smoothstep(.84,1.,p.y));
   } else if (kind == 9) {
     // Paint a curved stem, then feather the ear with tapered side strokes.
     // Fade the barbs into a single brush stroke below pixel resolution.
@@ -292,11 +317,37 @@ void main() {
     }
     tint = mix(straw,blue,nightfall);
     light = max(.81*stem,fringe*ink)*smoothstep(.0,.41,h)*(1.-smoothstep(.89,1.,h));
-  } else if (kind == 16) {
-    tint = mix(vec3(1.,.98,.91),vec3(.54,.77,.98),nightfall);
-    float thread = uv.y + .19*sin(3.5*uv.x+phase) + .11*sin(7.*uv.x-phase*.7);
-    float fine = exp(-8.2*thread*thread);
-    light = (.67*fine+.33*exp(-2.*r))*(1.-smoothstep(.04,.98,r));
+  } else if (kind == 26 || kind == 16) {
+    vec2 q = uv*vec2(4.3,1.6)+vec2(.58*phase,.37*sin(phase));
+    float cell = density(q);
+    float mist = density(q*3.29+vec2(0.,time*.17));
+    float mass = .65*cell+.35*mist;
+    if (kind == 26) mass = mix(mass,density(q*8.1+vec2(0.,time*.21)),.13);
+    float bend = .23*sin(4.8*uv.x+phase)+.1*sin(9.*uv.x-phase);
+    float ridge = uv.y+bend+.43*(mass-.5);
+    float top = 1.-smoothstep(-.36,.35,ridge+.31*uv.x+.18*(mist-.5));
+    vec3 sunlit = mix(vec3(.67,.53,.65),vec3(1.,.975,.82),top);
+    vec3 moonlit = mix(vec3(.043,.096,.24),vec3(.58,.78,1.),top);
+    tint = mix(sunlit,moonlit,smoothstep(.16,.75,nightfall));
+    tint *= mix(vec3(1.),vec3(1.,.76,.67),sin(nightfall*3.14159)*(1.-dawn.x));
+    float body = 1.-smoothstep(.1,.98,r);
+    if (kind == 16) {
+      float thread = exp(-12.*ridge*ridge);
+      light = body*(.34+.66*thread)*smoothstep(.12,.7,mass);
+    } else {
+      float fog = mass+.28*(1.-r)-.69*ridge*ridge;
+      light = body*smoothstep(.26,.93,fog);
+    }
+  } else if (kind == 27) {
+    // Break the outline into short glancing highlights. The rotor's own
+    // phase keeps them tied to the blades even as the engine speed changes.
+    float turn = 6.283185*(.99*uv.x-tileRect.x);
+    float d = phase*uv.y+.23*uv.x-.16*cos(turn);
+    float tip = max(.085,.65*fwidth(d));
+    float trace = exp(-d*d/(tip*tip));
+    light = (1.-smoothstep(.08,.98,r))*(.27+.73*smoothstep(-.84,.81,cos(turn)))*
+      (.69*trace+.31*exp(-9.*d*d));
+    tint = mix(vec3(1.,.95,.85),vec3(.58,.79,1.),smoothstep(.3,.82,nightfall));
   } else if (kind == 17) {
     tint = vec3(.16,.93,.78);
     vec2 st = vec2(.443,.211)+uv*vec2(.206,.211);
@@ -317,10 +368,30 @@ void main() {
     float foam = .56+.23*sin(14.*uv.x+phase)+.18*sin(39.*uv.x-1.1*phase);
     float rim = exp(-18.*crest*crest);
     light = (1.-smoothstep(.19,1.,r))*foam*(.79*rim+.26*exp(-4.*r));
+  } else if (kind == 23) {
+    // A narrow breaking lip spreads over the foot of the rock. The softer
+    // bubbles trail seaward after the lip subsides.
+    float u = uv.x;
+    float age = fract(phase-.092*u-.068*u*u);
+    float run = smoothstep(.04,.39,age);
+    float ebb = smoothstep(.39,.98,age);
+    float t = tileRect.x+time*1.25;
+    float eddy = density(vec2(5.3*u*tileRect.y+tileRect.x,t*.48))-.5;
+    float arc = u*tileRect.y+.12*eddy;
+    float ripple = .18*eddy+.047*sin(arc*7.+t)+.028*sin(arc*19.-t);
+    float edge = uv.y + ripple - (.56-.72*run+.68*ebb);
+    float field = .55+.19*sin(17.*arc+3.*uv.y+t)+.14*sin(41.*arc-8.*uv.y-t);
+    field += .56*(density(vec2(29.*u-t*.68,7.*edge+tileRect.x))-.5);
+    float froth = exp(-58.*edge*edge)*(.30+.91*field);
+    float tail = exp(-8.*(edge-.18)*(edge-.18))*(.08+.54*field);
+    float envelope = smoothstep(.02,.32,age)*(1.-smoothstep(.39,.85,age));
+    light = (froth+tail)*envelope*(1.-smoothstep(.40,1.,p.x))*(1.-smoothstep(.69,1.,p.y));
+    tint = mix(vec3(.91,.99,1.),vec3(.34,.64,.86),nightfall);
   } else if (kind == 12) {
-    tint = mix(vec3(.92,1.,.98),vec3(1.,.83,.48),nightfall);
-    float reflection = phase-.51*uv.x-.34*uv.y;
-    light = exp(-4.*reflection*reflection) * (1.-smoothstep(.67,1.,max(p.x,p.y)));
+    tint = mix(vec3(.88,.98,1.),vec3(1.,.83,.52),smoothstep(.02,.34,nightfall));
+    float reflection = phase-.42*uv.x-.32*uv.y;
+    float glass = (1.-smoothstep(.66,1.,max(p.x,p.y))) * smoothstep(.05,.19,abs(uv.y+.065*uv.x));
+    light = glass*(.76*exp(-6.*reflection*reflection)+.24*exp(-21.*(reflection-.51)*(reflection-.51)));
   } else if (kind == 13) {
     // Subpixel coverage keeps even the small distant flakes from blinking.
     float d = sqrt(r);

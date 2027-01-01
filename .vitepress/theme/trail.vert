@@ -77,6 +77,8 @@ vec2 fly(vec2 point) {
   return pivot + drift + mat2(c,s,-s,c)*(point-pivot);
 }
 
+float bladePasses() { return 3.13*time+.086*sin(1.4*time); }
+
 // All crop rectangles are in the 2700 x 900 Blender camera's pixel space.
 void flightLayer() {
   int part = gl_InstanceID;
@@ -90,7 +92,7 @@ void flightLayer() {
     size = vec2(84.,144.);
     // The four blades repeat every quarter turn. Ease the engine speed
     // without ever reversing, including across the last-to-first frame.
-    phase = 96.*fract(3.13*time+.086*sin(1.4*time));
+    phase = 96.*fract(bladePasses());
   } else if (part == 3) {
     src = vec2(1620.,520.);
     size = vec2(100.);
@@ -257,10 +259,14 @@ void main() {
     opacity = smoothstep(0.,.18,min(progress,1.-progress)) * (dark ? .13 : .38);
   } else if (id == 8 && landscape == 3) {
     kind = 8;
-    center = vec2(.79,.27486)*art;
+    center = vec2(.79,.271)*art;
     proximity = relief(center);
     radius = vec2(640.,128.);
+    // Project a level sweep onto the sky.
     phase = time*.55+.58;
+    tileRect.xy = vec2(-sin(phase),-.087*cos(phase));
+    tileRect.z = cos(phase);
+    tileRect.w = pow(max(0.,tileRect.z),32.);
     opacity = study ? smoothstep(.46,.88,nightfall) : smoothstep(.14,.38,nightfall);
     opacity *= mix(1.,smoothstep(.35,.54,nightfall),dawn.x);
   } else if (id < 11 && landscape == 2) {
@@ -274,15 +280,20 @@ void main() {
     radius = id == 10 ? vec2(75.,32.) : vec2(23.);
     opacity = smoothstep(.15,.39,nightfall)*(.18+.055*pulse(time*1.9+phase));
   } else if (id < 47 && landscape == 2) {
-    // Small, slow banks of mist below the gondola. Leave the rigging clear.
+    // Two cloud decks pass under the keel at different distances. Only the
+    // nearest upper ridges brush the hull as the ship sinks into the mist.
     if (id < 19) {
-      kind = 10;
-      float life = fract(a+time*(.009+.006*c));
-      center = vec2(1450.+820.*life,613.+98.*b+6.*sin(time*.29+phase));
-      radius = vec2(120.+130.*c,22.+26.*b);
-      proximity = .34+.36*b;
-      opacity = (.09+.11*c)*smoothstep(0.,.2,min(life,1.-life));
-      phase += time*.31;
+      kind = 26;
+      bool nearDeck = id >= 15;
+      float age = fract(.25*(n-11.) + .13*b + time*(nearDeck ? .023 : .009));
+      float depth = nearDeck ? .86+.14*c : .17+.11*c;
+      float lift = 12.*sin(.23*time+phase);
+      center = vec2(1070.+1450.*age,529.+111.*depth+lift+53.*b);
+      radius = vec2(164.+98.*c,55.+34.*b)*(1.+.17*depth);
+      proximity = depth;
+      opacity = (.26+.36*depth)*smoothstep(0.,.19,min(age,1.-age));
+      angle = .13*(c-.5);
+      phase += .21*time;
     } else {
       kind = 3;
       center = vec2(1120.+a*1010.,540.+b*130.-22.*sin(time*.55+phase));
@@ -340,16 +351,15 @@ void main() {
     // One travelling reflection, cropped to each pane of the painted carriage.
     float pane = n-47.;
     kind = 12;
-    // The painted night frame has a slightly different window spacing.
-    const float dayX[6] = float[](1645.,1662.,1681.,1700.,1720.,1739.);
-    const float nightX[6] = float[](1642.,1656.,1673.,1688.,1707.,1732.);
-    float shift = season == 0 ? nightfall : 0.;
-    center = vec2(mix(dayX[id-47],nightX[id-47],shift),480.-3.06*pane);
+    // Both exposures now share the painted jambs. The autumn carriage
+    // sits three pixels further down the track.
+    const float panes[6] = float[](1645.5,1662.,1681.,1700.,1719.5,1738.5);
+    float x = panes[id-47] + (season == 2 ? 3. : 0.);
+    center = vec2(x,478.8-.16*(x-1645.)-(season == 1 ? .7 : 0.));
     proximity = relief(center);
-    radius = vec2(4.5+.55*pane,11.6+.73*pane);
-    float sweep = mod(time,9.)*3.1;
-    phase = sweep - 1.26*pane - 2.6;
-    opacity = mix(.63,.26,nightfall);
+    radius = vec2(min(4.2+.76*pane,6.1),12.9+.51*pane);
+    phase = mod(time,10.5)*3.65 - .063*(x-1645.) - 2.6;
+    opacity = mix(.51,.14,smoothstep(.12,.50,nightfall));
   } else if (landscape == 1 && id < 55) {
     // Headlamp spill follows the polished top edge of the near rail.
     kind = 0;
@@ -388,22 +398,33 @@ void main() {
     if (season == 3) opacity *= !bank && id%3 == 0 ? .34 : 0.;
     phase = gust*(.46+b);
   } else if (landscape == 2 && id < 68) {
-    // Wind slips around the blade tips, then the eddies spread and dissolve.
-    // Ages are staggered. The first and last samples are both transparent.
-    float age = fract((n-47.)/21. + time*(.276+.057*c));
+    // A short arc of condensation escapes the tip path. The slipstream
+    // contracts at first and entrains slower mist as it spreads downstream.
+    float age = fract((n-47.)/19. + time*(.32+.047*c));
     float side = mod(n,2.)*2.-1.;
-    float d = .81*time+phase+3.4*age;
-    float spread = 25.+10.*b+age*(18.+27.*c);
-    float x = 14.+age*(193.+36.*b);
-    float y = side*spread*(.84+.18*cos(phase+age*5.)) + 8.*sin(d);
-    kind = 16;
-    center = fly(vec2(.84963,.68889)*art+vec2(x,y));
+    float damp = .34+.66*smoothstep(-.72,.83,sin(1.06*time)+.5*sin(.62*time));
+    vec2 hub = vec2(.84963,.68889)*art;
     proximity = .89;
-    angle = side*.094 + .10*cos(d);
-    float fade = smoothstep(.0,.23,age)*(1.-smoothstep(.44,1.,age));
-    radius = vec2(16.+age*46.,2.8+age*11.);
-    opacity = airborne ? (.082+.108*b)*fade : 0.;
-    phase += 5.6*age;
+    if (id >= 66) {
+      kind = 27;
+      center = fly(hub+vec2(46.,side*31.));
+      radius = vec2(55.,20.);
+      opacity = airborne ? .33*damp : 0.;
+      phase = side;
+      tileRect.x = fract(bladePasses());
+    } else {
+      kind = 16;
+      float d = phase+6.*age;
+      float width = 36.-9.*smoothstep(0.,.28,age)+age*age*(20.+45.*b);
+      float x = 28.+(259.+46.*c)*age*(1.38-.38*age);
+      float y = side*width + age*(22.*sin(d)+8.);
+      center = fly(hub+vec2(x,y));
+      angle = side*(age*.35-.08)+age*.31*cos(d);
+      float fade = smoothstep(.0,.22,age)*(1.-smoothstep(.51,1.,age));
+      radius = vec2(18.+age*78.,5.+age*31.);
+      opacity = airborne ? (.19+.19*b)*fade*mix(damp,1.,age) : 0.;
+      phase += 4.6*age;
+    }
   } else if (landscape == 2 && season == 3 && id == 68) {
     // A passing pulse along the painted green curtain. No image displacement.
     kind = 17;
@@ -422,20 +443,44 @@ void main() {
     radius = vec2(6.+age*31.,10.+age*19.);
     angle = .17+age*.88;
     opacity = (.18+.12*nightfall)*(1.-age)*smoothstep(0.,.09,age);
-  } else if (landscape == 3 && id < 84) {
-    // Whitecaps advance towards the skerries, fan out and dissolve at shore.
+  } else if (landscape == 3 && id < 72) {
+    // Break the swell in open water, before the outer reef. The shore wash
+    // below continues on a shorter time scale in the shallows.
     kind = 11;
-    float age = fract(a+time*(.146+.036*c));
-    float y = .66+.288*b;
-    float crest = smoothstep(.1,.97,age);
-    float retreat = max(0.,age-.84)*.15;
-    float x = shoreline(y)-.08*(1.-crest)-.011-retreat;
-    center = vec2(x,y+.003*sin(age*3.14))*art;
+    float age = fract(a+time*(.168+.031*c));
+    float depth = (n-61.+b)/11.;
+    float y = .715+.26*depth;
+    float x = mix(.368,.47+.083*b,age);
+    center = vec2(x,y+.016*age)*art;
     proximity = relief(center);
-    radius = vec2((16.+b*26.)*(.85+age),3.+b*6.);
-    angle = -.07+.09*sin(phase);
-    opacity = smoothstep(.06,.71,age)*(1.-smoothstep(.72,1.,age))*(.23+.33*c);
+    radius = vec2((17.+depth*27.)*(.65+age),3.+depth*5.);
+    angle = -.09+.085*sin(phase);
+    opacity = smoothstep(.08,.55,age)*(1.-smoothstep(.60,.87,age))*(.17+.29*c);
     phase += time*1.35;
+  } else if (landscape == 3 && id < 84) {
+    // Waterline segments in the 2700 x 900 plate. Length and slope follow
+    // each outcrop, so a crest can split and drain on either side of it.
+    const vec4 shelf[12] = vec4[](
+      vec4(1334.,784.,48., .03), vec4(1422.,810.,53., .075),
+      vec4(1480.,805.,56.,-.08), vec4(1567.,787.,47., .05),
+      vec4(1649.,784.,49., .08), vec4(1709.,782.,45.,-.07),
+      vec4(1652.,825.,48., .09), vec4(1717.,831.,73.,-.025),
+      vec4(1795.,831.,51.,-.09), vec4(1868.,816.,46.,-.025),
+      vec4(1967.,875.,69., .09), vec4(1939.,809.,42., .085)
+    );
+    kind = 23;
+    vec4 reach = shelf[id-72];
+    center = reach.xy*art/vec2(2700.,900.);
+    angle = reach.w;
+    proximity = relief(center);
+    radius = vec2(reach.z,13.+b*7.);
+    // The same swell meets consecutive faces with a small delay. Two
+    // periods beat against one another to vary the strength of each run-up.
+    float cycle = time*.207 - reach.x*.0034 - reach.y*.008;
+    phase = fract(cycle+.063*sin(time*.85+reach.y*.04));
+    tileRect.xy = vec2(a*6.283,.76+.52*c);
+    opacity = (.57+.36*pulse(time*1.03-reach.x*.014))*mix(.86,.48,nightfall);
+    opacity *= mix(.81,1.,smoothstep(785.,838.,reach.y));
   } else if (landscape == 4 && id < 49) {
     // The hand lamp and the warm spill on the rock below share a flame.
     kind = 0;
